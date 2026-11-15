@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Destrinche</title>
+<style>
+:root{--bg:#f6f5f3;--card:#fff;--fg:#1d1b19;--muted:#77706a;--line:#e6e2dd;--soft:#f1eeea;
+  --hook:#e0337a;--body:#0f9488;--fecho:#7c3aed;--accent:#e0337a;
+  --travada:#64748b;--deriva:#0ea5e9;--acao:#f59e0b;--imagem:#a855f7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725}}
+:root[data-theme="dark"]{--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.wrap{display:grid;grid-template-columns:210px 1fr;gap:28px;max-width:1360px;margin:0 auto;padding:28px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}
+nav a{display:block;padding:5px 10px;border-radius:7px;color:var(--muted);text-decoration:none}
+nav a:hover{background:var(--soft);color:var(--fg)}
+nav .grp{margin:14px 0 4px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+main{min-width:0}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:17px;margin:26px 0 6px}
+h4{margin:0 0 4px;font-size:15px}
+.sub{color:var(--muted);margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 18px;scroll-margin-top:20px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pill{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:5px;padding:2px 7px;vertical-align:2px}
+.tag.hook{background:var(--hook)}.tag.body{background:var(--body)}.tag.fecho{background:var(--fecho)}
+.note{font-size:13px;color:var(--muted)}
+.inferido{border-left:3px solid var(--line);padding-left:10px;font-size:13px;color:var(--muted)}
+.tl{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 4px}
+.tl a{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
+.tl a:last-child{border-right:0}
+.tlscale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.strip{display:flex;gap:3px;overflow-x:auto;padding:10px 0 4px}
+.strip figure{margin:0;flex:0 0 auto;text-align:center}
+.strip img{height:96px;aspect-ratio:9/16;object-fit:cover;border-radius:4px;display:block;border-bottom:3px solid}
+.strip figcaption{font-size:10px;color:var(--muted)}
+.beat{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+.beat:first-of-type{border-top:0}
+.beat .when{font-size:13px;color:var(--muted)}
+.thumbs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.thumbs img{height:110px;aspect-ratio:9/16;object-fit:cover;border-radius:5px}
+.molde{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:14px;margin-top:8px}
+.molde b{color:var(--accent)}
+.clip{display:grid;grid-template-columns:auto 1fr;gap:18px;padding:16px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.clip img.sheet{width:340px;border-radius:6px;display:block}
+.clip .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.meta span,.meta a{font-size:12px;background:var(--soft);border-radius:5px;padding:2px 8px;color:var(--fg);text-decoration:none}
+.meta .rg{color:#fff}
+.acao{margin:4px 0 8px}
+.mom{list-style:none;margin:0 0 8px;padding:0;font-size:14px}
+.mom li{display:grid;grid-template-columns:58px 1fr;gap:6px;padding:1px 0}
+.mom .t{color:var(--muted);font-variant-numeric:tabular-nums}
+.falas{margin:0 0 8px;padding:8px 12px;background:var(--soft);border-radius:8px;font-size:14px}
+.falas div{padding:1px 0}.falas b{color:var(--muted)}
+details.more{font-size:13px;margin:4px 0}
+details.more summary{cursor:pointer;color:var(--muted)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 12px;font-size:14px;margin:6px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.corrige{font-size:13px;color:var(--accent);margin:4px 0}
+.prompt{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 76px 10px 12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.prompt button{position:absolute;top:6px;right:6px;font:600 11px -apple-system,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:3px 8px;cursor:pointer}
+.prompt button:hover{border-color:var(--accent);color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+td.t{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card2{display:grid;grid-template-columns:96px 1fr;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px}
+.card2 img{width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:6px}
+.card2 p{margin:2px 0;font-size:13px}
+.scene{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.scene img{width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}
+.rbar{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:10px 0}
+.rbar div{color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.regime{display:grid;grid-template-columns:1fr;gap:6px;padding:14px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.regime .thumbs img{height:90px}
+</style>
+</head>
+<body>
+<div class="wrap"><nav id="nav"></nav><main id="app"></main></div>
+<script>
+const A = /*DATA*/null;
+const $ = s => document.querySelector(s);
+const N3 = n => String(n).padStart(3,"0");
+const img = n => `shots/shot_${N3(n)}_first.jpg`;
+const sheet = n => `shots/shot_${N3(n)}.jpg`;
+const f1 = x => Number(x).toFixed(1).replace(".",",")+" s";
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const color = g => `var(--${g})`;
+const partOf = n => A.parts.find(p => p.shots.includes(n));
+const shot = n => A.shots.find(s => s.shot === n);
+const RG = Object.fromEntries(A.camera.regimes.map(r => [r.id, r]));
+const groupName = {hook:"Hook",body:"Corpo",fecho:"Fecho"};
+const span = g => { const ps = A.parts.filter(p=>p.g===g); return ps.length ? [Math.min(...ps.map(p=>p.t[0])), Math.max(...ps.map(p=>p.t[1]))] : null; };
+const spanTxt = g => { const s = span(g); return s ? `${Math.round(s[0])}–${Math.round(s[1])} s` : ""; };
+document.title = "Destrinche: " + A.title;
+const who = q => String(q||"").split(" (")[0];  // "Jaxon (a boca dele mexe…)" -> "Jaxon"
+let pid = 0;
+const P = t => `<div class="prompt"><button data-p="${++pid}">Copiar</button><span id="p${pid}">${esc(t)}</span></div>`;
+
+function clip(s){
+  const rg = RG[s.med.regime];
+  const mom = (s.momentos||[]).map(m=>`<li><span class="t">${f1(m.t)}</span><span>${esc(m.o_que)}</span></li>`).join("");
+  const falas = (s.falas||[]).map(f=>`<div><b>${esc(who(f.quem))}:</b> ${esc(f.fala)}</div>`).join("");
+  const kv = [["Ação inteira",s.acao],["Câmera",s.camera],["Quem",s.quem_no_quadro],["Expressão",s.expressao],["Objetos",s.objetos],["Na tela",s.texto_na_tela],["Emenda",s.ligacao],["Notas",s.corrige]]
+    .filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("");
+  const many = (s.momentos||[]).length >= 2;
+  return `<div class="clip" id="c${s.shot}">
+    <div><img class="sheet" src="${sheet(s.shot)}" loading="lazy"></div>
+    <div>
+      <div class="head"><h4>Corte ${s.shot}</h4><span class="note">${f1(s.t0)} – ${f1(s.t1)} · ${f1(s.t1-s.t0)}</span></div>
+      <div class="meta"><a class="rg" href="#rg-${rg.id}" style="background:var(--${rg.id})">Câmera: ${rg.name}</a><span>${esc(s.gerar)}</span></div>
+      <div class="note">${esc(s.plano)}</div>
+      ${s.funcao?`<div class="acao"><b>${esc(s.funcao)}</b></div>`:""}
+      ${many?`<ul class="mom">${mom}</ul>`:`<div class="acao">${esc(s.acao)}</div>`}
+      ${falas?`<div class="falas">${falas}</div>`:""}
+      <details class="more"><summary>Ação inteira, câmera, expressão</summary><dl class="kv">${kv}</dl></details>
+      ${P(s.prompt_en)}
+    </div>
+  </div>`;
+}
+const partBlock = p => `<h3 id="${p.id}-g"><span class="tag ${p.g}">${groupName[p.g]}</span> ${p.name} <span class="note">${f1(p.t[0])} – ${f1(p.t[1])}</span></h3>
+  <div class="molde">Molde: ${p.molde}</div>${p.shots.map(n=>clip(shot(n))).join("")}`;
+
+const S = [];
+S.push({id:"resumo",nav:"Resumo",html:`
+  <h1>${A.title}</h1><p class="sub">${A.file}</p>
+  <p style="font-size:17px;margin:6px 0 10px">${A.one}</p>
+  <div class="pills">${A.stats.map(s=>`<span class="pill">${s}</span>`).join("")}</div>
+  <p class="inferido">${A.how}</p>
+  <div class="tl">${A.parts.map(p=>`<a href="#${p.id}" title="${p.name}" style="flex:${p.t[1]-p.t[0]};background:${color(p.g)}">${p.t[1]-p.t[0]>6?p.name:""}</a>`).join("")}</div>
+  <div class="tlscale"><span>0 s</span><span>${["hook","body","fecho"].filter(g=>span(g)).map(g=>`${groupName[g]} ${spanTxt(g)}`).join(" · ")}</span><span>${f1(A.parts.at(-1).t[1])}</span></div>
+  <div class="strip">${A.shots.map(s=>{const p=partOf(s.shot);return `<figure><a href="#c${s.shot}"><img src="${img(s.shot)}" style="border-color:${color(p.g)}" loading="lazy"></a><figcaption>${f1(s.t0)}</figcaption></figure>`}).join("")}</div>`});
+
+const rcount = Object.fromEntries(A.camera.regimes.map(r=>[r.id,A.shots.filter(s=>s.med.regime===r.id)]));
+S.push({id:"visual",nav:"Visual e câmera",html:`
+  <h2>Visual e câmera: como filmar igual</h2>
+  <p class="sub">${A.camera.intro}</p>
+  <table>${A.camera.numbers.map(r=>`<tr><td style="width:170px;color:var(--muted)">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
+  <h3>Os 4 jeitos de mexer a câmera</h3>
+  <p class="note">Cada corte foi classificado pelo movimento medido. A barra mostra quanto do vídeo usa cada um.</p>
+  <div class="rbar">${A.camera.regimes.map(r=>{const sec=rcount[r.id].reduce((a,s)=>a+s.t1-s.t0,0);return sec?`<div style="flex:${sec};background:var(--${r.id})">${r.name} · ${rcount[r.id].length}</div>`:""}).join("")}</div>
+  ${A.camera.regimes.map(r=>`<div class="regime" id="rg-${r.id}">
+     <h4><span class="dot" style="background:var(--${r.id})"></span>${r.name} <span class="note">· ${rcount[r.id].length} cortes · ${r.where}</span></h4>
+     <div>${r.how}</div>
+     <div class="thumbs">${rcount[r.id].slice(0,10).map(s=>`<a href="#c${s.shot}"><img src="${img(s.shot)}" loading="lazy" title="corte ${s.shot}"></a>`).join("")}</div>
+     ${P(r.prompt)}</div>`).join("")}
+  <h3>Bloco de câmera para colar no fim de todo prompt</h3>
+  ${P(A.camera.camblock)}
+  <h3>Bíblia visual (campo Bíblia do Roteiro)</h3>
+  ${P(A.bible)}
+  <h3>Cenários</h3>
+  ${A.scenes.map(s=>`<div class="scene"><img src="${img(s.shot)}" loading="lazy"><div><h4>${s.name} <span class="note">· ${s.parts}</span></h4><div>${s.look}</div>${P(s.prompt)}</div></div>`).join("")}
+  <h3>Faça e evite</h3>
+  <table><tr><th>Faça</th><th>Evite</th></tr>${A.camera.avoid.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`});
+
+S.push({id:"enredo",nav:"Enredo e molde",html:`
+  <h2>Enredo, parte por parte</h2>
+  <p class="sub">A visão de cima. O detalhe de cada corte está nas seções Hook, Corpo e Fecho.</p>
+  ${A.parts.map(p=>`<div class="beat" id="${p.id}">
+    <div><span class="tag ${p.g}">${groupName[p.g]}</span><div class="when">${f1(p.t[0])} – ${f1(p.t[1])}<br>cortes ${p.shots[0]}${p.shots.length>1?"–"+p.shots.at(-1):""}</div></div>
+    <div><h4>${p.name}</h4><div>${p.func}</div>
+      <div class="thumbs">${p.shots.slice(0,8).map(n=>`<a href="#c${n}"><img src="${img(n)}" loading="lazy" title="corte ${n}"></a>`).join("")}</div>
+      <div class="molde">Molde: ${p.molde}</div></div></div>`).join("")}
+  <h3>O molde inteiro em uma frase</h3>
+  ${A.molde?`<div class="molde">${A.molde}</div>`:""}`});
+
+for (const [g, id, title, sub] of [
+  ["hook","hook",`Hook, corte a corte (${spanTxt("hook")})`,"Gere cada corte com 4 s e use só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
+  ["body","corpo",`Corpo, corte a corte (${spanTxt("body")})`,"Regra para todos: <b>uma fala por clipe, até 8 palavras</b> (no Omni 1.2, 2,4 palavras/s cabem em 4 s)."],
+  ["fecho","fecho",`Fecho, corte a corte (${spanTxt("fecho")})`,"O que fecha o vídeo e puxa o próximo."]]) {
+  if (!span(g)) continue;
+  S.push({id, nav:`Corte a corte: ${groupName[g]}`, html:`<h2><span class="tag ${g}">${groupName[g]}</span> ${title}</h2><p class="sub">${sub}</p>
+    ${A.parts.filter(p=>p.g===g).map(partBlock).join("")}`});
+}
+
+S.push({id:"elenco",nav:"Elenco",html:`
+  <h2>Elenco</h2>
+  <p class="sub">Uma imagem de referência por personagem, usada em todos os clipes. No Flow vira Personagem (com voz fixa); no HeyGen vira look.</p>
+  <div class="grid">${A.cast.map(c=>`<div class="card2"><img src="${img(c.shot)}" loading="lazy"><div><h4>${c.name}</h4><p>${c.role}</p>${P(c.look)}</div></div>`).join("")}</div>`});
+
+S.push({id:"ferramentas",nav:"Qual ferramenta",html:`
+  <h2>Qual ferramenta para cada parte</h2>
+  <table><tr><th>O quê</th><th>Ferramenta</th><th>Modo</th><th>Vai para o Studio como</th></tr>
+  ${A.tools.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>
+  ${A.tools_note?`<p class="inferido">${A.tools_note}</p>`:""}`});
+
+S.push({id:"edicao",nav:"Edição e som",html:`<h2>Edição e som</h2>
+  <dl class="kv">${A.edit.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`});
+
+const lines = A.shots.flatMap(s=>(s.falas||[]).map(f=>({...f, shot:s.shot})));
+S.push({id:"roteiro",nav:"Roteiro completo",html:`
+  <h2>Roteiro completo</h2>
+  <p class="sub">Falas tiradas da decupagem corte a corte (Whisper + legenda + boca na imagem).</p>
+  <table><tr><th>Tempo</th><th>Corte</th><th>Quem</th><th>Fala</th></tr>
+  ${lines.map(l=>{const p=partOf(l.shot);return `<tr><td class="t">${f1(l.t)}</td><td><a href="#c${l.shot}"><span class="tag ${p.g}">${l.shot}</span></a></td><td>${esc(who(l.quem))}</td><td>${esc(l.fala)}</td></tr>`}).join("")}</table>`});
+
+$("#app").innerHTML = S.map(s=>`<section id="${s.id}">${s.html}</section>`).join("");
+$("#nav").innerHTML = S.map(s=>`<a href="#${s.id}">${s.nav}</a>`).join("")
+  + `<div class="grp">Partes</div>` + A.parts.map(p=>`<a href="#${p.id}-g"><span class="dot" style="background:${color(p.g)}"></span>${p.name}</a>`).join("");
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-p]"); if (!b) return;
+  const text = document.getElementById("p"+b.dataset.p).textContent;
+  const done = () => { b.textContent = "Copiado"; setTimeout(()=>b.textContent="Copiar", 1200); };
+  const fallback = () => { const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t); t.select(); try{document.execCommand("copy")}catch(_){} t.remove(); done(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+});
+</script>
+</body>
+</html>

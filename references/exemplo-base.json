@@ -1,0 +1,441 @@
+{
+ "title": "Hot Pursuit",
+ "file": "linkedin-video.mp4",
+ "one": "Paródia de reality de namoro no estilo Love Island, feita com IA de vídeo. O coroa Grant (40+) disputa a Georgia com o garotão Jaxon (20 e poucos). Perde a prova, mas ganha a torcida dela.",
+ "how": "IA de vídeo com a fala gerada junto (nível Veo 3 / Omni). Isso é inferido, não medido: cada fala começa e termina dentro do próprio clipe, com a boca acompanhando, e o programa não existe.",
+ "stats": [
+  "103 s",
+  "9:16",
+  "45 cortes",
+  "2,3 s por corte",
+  "25 cortes/min",
+  "quase sem música"
+ ],
+ "parts": [
+  {
+   "id": "H1",
+   "g": "hook",
+   "name": "Teaser",
+   "t": [
+    0,
+    6.73
+   ],
+   "shots": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "func": "Promete o episódio com os melhores momentos antes de qualquer contexto. Os 2 primeiros cortes são uma ação só: em close, ela desamarra o top olhando para o Grant; no plano aberto, de costas para a câmera, segura o top na mão e o Grant, de boca aberta, dá dois passos, escorrega no tobogã e cai.",
+   "molde": "3 a 4 cortes de ~1,7 s: <b>uma provocação</b> e logo em seguida <b>a reação física do protagonista</b> (causa → efeito, cortando no meio da ação), um de glamour, um detalhe. Texto \"On this week's episode\" por cima."
+  },
+  {
+   "id": "H2",
+   "g": "hook",
+   "name": "Vinheta",
+   "t": [
+    6.73,
+    8.23
+   ],
+   "shots": [
+    5
+   ],
+   "func": "O nome do programa aparece como objeto do cenário (neon), não como texto por cima.",
+   "molde": "<b>Logo do formato dentro do cenário</b> + aproximação lenta. A música do vídeo inteiro está só aqui."
+  },
+  {
+   "id": "B1",
+   "g": "body",
+   "name": "Premissa",
+   "t": [
+    8.23,
+    15.13
+   ],
+   "shots": [
+    6
+   ],
+   "func": "A regra do jogo em uma frase.",
+   "molde": "\"<b>[N] [grupo]</b> competem em <b>[prova]</b> para ganhar <b>[prêmio]</b>\", dito por quem apresenta, olhando para a câmera."
+  },
+  {
+   "id": "B2",
+   "g": "body",
+   "name": "Elenco entra",
+   "t": [
+    15.13,
+    32.23
+   ],
+   "shots": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "func": "O Grant entra correndo na frente de todos, o mais animado, e cumprimenta as meninas com jeito de pai simpático (\"How we doing?\"). A Chloe cochicha \"he's cute\" para a Georgia. Ninguém precisa dizer que ele destoa.",
+   "molde": "Entrada em grupo, <b>reação das meninas</b>, aperto de mão do azarão."
+  },
+  {
+   "id": "B3",
+   "g": "body",
+   "name": "Conflito",
+   "t": [
+    32.23,
+    52.57
+   ],
+   "shots": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "func": "Os confessionários zoam o azarão: 3 piadas sobre a idade. A comédia está nas caras do Jaxon (choque fingido, inclinar para a câmera, sorriso convencido). Entre eles, o Grant se apresenta e fica sem graça quando a Georgia responde.",
+   "molde": "Alterna <b>cena → confessionário zoando → cena</b>. Um tema só, por três ângulos."
+  },
+  {
+   "id": "B4",
+   "g": "body",
+   "name": "O que está em jogo",
+   "t": [
+    52.57,
+    67.4
+   ],
+   "shots": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "func": "A prova e um prêmio concreto.",
+   "molde": "Plano aberto do cenário da prova, regra em 2 frases e \"Ready?\"."
+  },
+  {
+   "id": "B5",
+   "g": "body",
+   "name": "Provocação",
+   "t": [
+    67.4,
+    72.53
+   ],
+   "shots": [
+    28,
+    29
+   ],
+   "func": "Rival e azarão trocam uma fala cada, e vem o close de reação da disputada.",
+   "molde": "<b>Duas falas curtas cara a cara</b> + close de reação."
+  },
+  {
+   "id": "B6",
+   "g": "body",
+   "name": "Ação",
+   "t": [
+    72.53,
+    83.2
+   ],
+   "shots": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37
+   ],
+   "func": "Prova física sem fala, com cortes curtos (~1,3 s). O Grant sai na frente, tropeça duas vezes (a segunda bem diante das meninas, sob dois \"Come on, Grant!\") e o Jaxon vence.",
+   "molde": "6 a 8 clipes de esforço: <b>o azarão começa na frente e cai na hora errada</b>, com torcida por ele."
+  },
+  {
+   "id": "B7",
+   "g": "body",
+   "name": "Resultado",
+   "t": [
+    83.2,
+    93.4
+   ],
+   "shots": [
+    38,
+    39,
+    40,
+    41,
+    42
+   ],
+   "func": "O rival vence e escolhe. A Georgia pisca para ele e vai para o lado dele. O azarão promete revanche, o rival debocha (\"Gramps\") e ela olha o Grant de canto.",
+   "molde": "<b>Anúncio → escolha → reação → promessa → deboche.</b>"
+  },
+  {
+   "id": "F1",
+   "g": "fecho",
+   "name": "Virada e gancho",
+   "t": [
+    93.4,
+    102.53
+   ],
+   "shots": [
+    43,
+    44
+   ],
+   "func": "O Grant fica 1 s calado, admite que chegou em último com um sorriso amarelo e termina firme: \"I'm not done\". A Georgia fecha os olhos, confessa que torcia por ele e sorri como quem guarda um segredo.",
+   "molde": "2 confessionários: <b>o derrotado jura voltar</b>; <b>o prêmio torce por ele</b>."
+  },
+  {
+   "id": "F2",
+   "g": "fecho",
+   "name": "Saída",
+   "t": [
+    102.53,
+    103.33
+   ],
+   "shots": [
+    45
+   ],
+   "func": "Vista aérea à noite, que encerra o episódio.",
+   "molde": "Plano aberto do lugar à noite, menos de 1 s."
+  }
+ ],
+ "camera": {
+  "intro": "O vídeo imita a câmera de um reality de TV: operadores com zoom longo filmando de longe, sempre na altura dos olhos. Os números abaixo foram medidos pela ferramenta nos 45 cortes.",
+  "numbers": [
+   [
+    "Altura da câmera",
+    "Na altura dos olhos em praticamente todos os cortes"
+   ],
+   [
+    "Tamanho do plano",
+    "Médio-fechado 35% · médio 23% · entre médio e médio-fechado 22% · aberto 16% · close 4%"
+   ],
+   [
+    "Tremor",
+    "Leve (0,1 a 0,5 na escala da ferramenta). Só a corrida tem cara de câmera na mão"
+   ],
+   [
+    "Cadência",
+    "30 quadros/s. Em 4 cortes da corrida aparece o padrão de 24 quadros/s convertido para 30"
+   ],
+   [
+    "Imagem",
+    "Limpa, sem grão (ruído 0,1 a 0,4), sem vinheta, sem faixas pretas"
+   ],
+   [
+    "Cor",
+    "Neutra puxando para quente (~5000 K), saturação média, contraste baixo, brancos altos"
+   ],
+   [
+    "Luz",
+    "Chapada: contraste de luz entre 1,0:1 e 2,3:1, mediana 1,25:1 (sol rebatido pelo cenário branco e pela areia)"
+   ]
+  ],
+  "regimes": [
+   {
+    "id": "travada",
+    "name": "Travada",
+    "where": "Confessionários, rodas de conversa sentadas, regras na praia",
+    "how": "Câmera no tripé, sem movimento (0 a 1 px/s medido). Frontal e centralizada.",
+    "prompt": "Locked-off camera on a tripod, no camera movement at all. Eye level, frontal, centered framing. Clean broadcast image."
+   },
+   {
+    "id": "deriva",
+    "name": "Deriva lenta",
+    "where": "Conversas e reações na villa e na praia",
+    "how": "Operador com zoom longo e cabeça do tripé solta: a imagem flutua devagar (1 a 8 px/s) e reenquadra um pouco, sem pan de verdade.",
+    "prompt": "Observational reality-TV coverage: operator with a long 70-200mm zoom from across the set, loose tripod head, slow gentle drift and small reframes, eye level, compressed background, moderate depth of field, natural motion blur."
+   },
+   {
+    "id": "acao",
+    "name": "Acompanha e empurra",
+    "where": "Teaser e corrida",
+    "how": "Segue quem se move (27 a 400 px/s) e fecha o quadro aos poucos; em alguns cortes, tremor de câmera na mão.",
+    "prompt": "Long-lens operator tracking the action: quick follow pan keeping the subject in frame, slight push-in, small handheld shake, sports-broadcast look."
+   },
+   {
+    "id": "imagem",
+    "name": "Imagem com zoom lento",
+    "where": "Vinheta do neon e vista aérea final",
+    "how": "Quase nada se move na cena; aproximação lenta e uniforme.",
+    "prompt": "Very slow, steady push-in; almost nothing moves in the scene except flickering lights."
+   }
+  ],
+  "camblock": "Shot like real reality-TV footage on a broadcast cinema camera with a long zoom lens: eye level, compressed background, moderate depth of field, natural motion blur, clean image with no film grain, neutral-warm daylight color, low contrast, bright whites. Not cinematic, no anamorphic look, no letterbox.",
+  "avoid": [
+   [
+    "Teleobjetiva, fundo comprimido, desfoque moderado",
+    "Grande-angular de celular, ou fundo totalmente borrado"
+   ],
+   [
+    "Sol de meio-dia, imagem clara, cores saturadas",
+    "Visual de cinema, tons alaranjados e verde-azulados, faixas pretas"
+   ],
+   [
+    "Câmera parada ou flutuando devagar",
+    "Movimento de cinema muito liso, gruas, drones (só no fim)"
+   ],
+   [
+    "Imagem limpa de TV",
+    "Grão de filme, vinheta, aberração de lente"
+   ],
+   [
+    "Paleta rosa, verde-água e turquesa repetida em tudo",
+    "Cenário com cores aleatórias"
+   ]
+  ]
+ },
+ "bible": "Photoreal reality-TV dating show footage, Love Island style. Luxury tropical villa: white architecture, pink bougainvillea, turquoise pool, pastel pink / mint / turquoise set dressing. Bright midday sun, high-key, warm saturated colors. Tanned, fit cast in swimwear. Natural skin texture. Vertical 9:16. No on-screen text.",
+ "scenes": [
+  {
+   "name": "Villa · dia",
+   "shot": 6,
+   "parts": "B1 · B2 · B3",
+   "look": "Piscina turquesa, pérgola branca, bougainvílea rosa, sofás brancos com almofadas azuis. Sol de meio-dia rebatido pelo branco.",
+   "prompt": "Luxury villa pool deck at midday: turquoise pool, white pergola, pink bougainvillea, white lounge sofas with blue cushions. Hard bright sun bounced by white surfaces."
+  },
+  {
+   "name": "Confessionário",
+   "shot": 13,
+   "parts": "B3 · F1",
+   "look": "Poltrona bouclé branca, ripas brancas com fita de LED ciano, neon rosa cursivo \"Hot Pursuit\", palmeiras dos dois lados. Luz frontal suave e chapada.",
+   "prompt": "Reality-show confessional booth: white bouclé armchair, white wooden slats with cyan LED strips, pink cursive neon sign reading \"Hot Pursuit\", potted palms on both sides. Soft even frontal key light, pink and cyan glow behind."
+  },
+  {
+   "name": "Arena na praia",
+   "shot": 21,
+   "parts": "B4 · B5 · B6 · B7",
+   "look": "5 raias de areia separadas por corda branca, plataformas em tons pastel com grade branca, sacos de juta, mar e costão ao fundo.",
+   "prompt": "Beach challenge arena: five parallel sand lanes separated by white rope, pastel pink, white, mint and blue platforms with white railings at the end, burlap sandbags, ocean and rocky coast behind. Bright sun."
+  },
+  {
+   "name": "Noite",
+   "shot": 5,
+   "parts": "H2 · F2",
+   "look": "Neon rosa \"Hot Pursuit\" em parede azul-escura, fogueira redonda de pedra, banco curvo branco com luz ciano por baixo, varal de lâmpadas, céu azul-escuro.",
+   "prompt": "Dusk exterior of a villa: pink cursive neon sign reading \"Hot Pursuit\" on a dark navy wall, round stone fire pit with flames, curved white bench with cyan under-glow, string lights, deep blue sky."
+  }
+ ],
+ "cast": [
+  {
+   "name": "Georgia",
+   "shot": 29,
+   "role": "A disputada. Fecha o vídeo torcendo pelo azarão.",
+   "look": "Early 20s woman, long straight platinum-blonde hair, black sunglasses pushed on top of her head, tanned, pink-and-black floral string bikini, thin gold necklace."
+  },
+  {
+   "name": "Grant",
+   "shot": 43,
+   "role": "Protagonista azarão. É o motor da comédia.",
+   "look": "Man in his mid 40s, short salt-and-pepper hair, light stubble, very fit and tanned, navy-blue swim shorts, brown leather bracelet. In the challenge: white tape on the back of his left hand."
+  },
+  {
+   "name": "Jaxon",
+   "shot": 13,
+   "role": "Rival jovem e convencido. Vence a prova.",
+   "look": "Early 20s man, dark tousled curly hair, clean-shaven, very muscular, charcoal-grey drawstring swim shorts."
+  },
+  {
+   "name": "Apresentadora",
+   "shot": 22,
+   "role": "Explica a regra e anuncia o vencedor.",
+   "look": "Woman in her late 20s, long loose dark curly hair with a thin black headband, gold hoop earrings, gold pendant necklace, pink-and-white tie-dye bodycon mini dress."
+  },
+  {
+   "name": "Chloe",
+   "shot": 19,
+   "role": "Cochicha \"he's cute\" e dá um confessionário cômico.",
+   "look": "Early 20s woman, long blonde hair, black sunglasses on top of her head, white triangle bikini."
+  },
+  {
+   "name": "Eli",
+   "shot": 18,
+   "role": "Figurante com fala.",
+   "look": "Young man, short dark hair, clean-shaven, very muscular, dark green swim shorts."
+  },
+  {
+   "name": "Figurantes",
+   "shot": 14,
+   "role": "Sem nome, mas aparecem e reagem.",
+   "look": "Blonde woman with East Asian features in a red-and-white striped bikini with a small cross necklace; Black woman with a white headband; Black man with a beard, very muscular, dark swim shorts."
+  }
+ ],
+ "tools": [
+  [
+   "Imagens de personagem e cenário",
+   "Flow · Nano Banana",
+   "Imagem",
+   "—"
+  ],
+  [
+   "Teaser do hook",
+   "Flow ou SnapGen · Omni 1.2",
+   "Ingredientes",
+   "Hook pré-corpo"
+  ],
+  [
+   "Vinheta e saída",
+   "Flow · imagem + Omni",
+   "Quadros (1º quadro)",
+   "Hook pré-corpo / fim"
+  ],
+  [
+   "Diálogo com 2+ pessoas",
+   "Flow · Omni 1.2",
+   "Ingredientes + voz por personagem",
+   "Corpo"
+  ],
+  [
+   "Confessionários",
+   "HeyGen · Avatar IV",
+   "Look no cenário do confessionário",
+   "Corpo"
+  ],
+  [
+   "Ação e reações",
+   "Flow · Omni 1.2",
+   "Ingredientes",
+   "Corpo"
+  ],
+  [
+   "Legenda, nomes e título",
+   "Studio",
+   "Legenda palavra a palavra",
+   "—"
+  ]
+ ],
+ "edit": [
+  [
+   "Ritmo",
+   "2,3 s por corte em média. A ação cai para ~1,3 s; confessionários ficam 4–5 s."
+  ],
+  [
+   "Corte",
+   "Sempre seco, sem transição. Corta no meio da ação (cortes 1→2) ou no fim da fala, e uma reação muda vem depois de cada momento importante. A IA erra a continuidade (cenário, lado da plataforma, óculos) e o corte rápido esconde."
+  ],
+  [
+   "Legenda",
+   "Cor creme, sem caixa, um pouco abaixo do centro, entrando palavra por palavra."
+  ],
+  [
+   "Nome",
+   "Branco no canto superior esquerdo, só nos confessionários."
+  ],
+  [
+   "Título",
+   "\"On this week's episode\" em branco no centro, só nos cortes 1 e 2 (0–2,5 s). Ninguém fala."
+  ],
+  [
+   "Música",
+   "Só na vinheta (3–8 s) e em dois respiros (16–18 s e 72–73 s). O resto é fala e som de ambiente do próprio clipe."
+  ],
+  [
+   "Voz",
+   "Sai do próprio modelo de vídeo, uma por personagem (inferido)."
+  ]
+ ],
+ "molde": "Formato de TV conhecido · <b>personagem fora do lugar</b> · prêmio disputado com um rival · prova física simples · <b>perde, mas ganha a simpatia</b> · gancho para o próximo episódio.",
+ "tools_note": "Não testado: dois personagens com vozes diferentes no mesmo clipe do Flow. A pesquisa de 11/11 só mediu uma voz por clipe."
+}
