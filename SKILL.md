@@ -39,18 +39,24 @@ OUT="$(cd "$SKILL_DIR" && pwd -P)/out/<nome-curto>"   # ex.: out/hot-pursuit (ou
 ```bash
 rea-video decompose <video> -o "$OUT" --lang en      # sem --vlm: quem olha as imagens é você e os agentes
 rea-video summary "$OUT/breakdown.json"
-python3 "$SKILL_DIR/scripts/build.py" medidas "$OUT"  # câmera/cor/luz + divisão em trechos
+python3 "$SKILL_DIR/scripts/build.py" medidas "$OUT"  # câmera/luz/cor + edição/som/SFX + embalagem/overlays + trechos
 ```
-Não leia o `breakdown.json` inteiro (é enorme). As medidas saem do comando acima.
+Não leia o `breakdown.json` inteiro (é enorme). `build.py medidas` já extrai:
+- alerta de recompressão de plataforma (`transcoded`) e metadados (`provenance`), para não confundir falta de grão com IA;
+- tabela por corte com transição (`cut`/`jump`/`dissolve`…), direção de câmera, presença de rosto e flag de texto queimado no quadro;
+- luz (setup, direção, dureza, `bg_blur`, separação), cor (look + split-toning) e suporte de câmera;
+- edição e som (`per_clip_audio`: se o áudio reseta por corte ou corre contínuo, BGM/BPM/tom/viradas, corte na batida/pausas, jump cuts, punch-ins, candidatos de SFX ancorados);
+- embalagem para o Studio (`packaging`: cor hex/borda/caixa/animação das legendas, títulos/rótulos, stickers/PiP, âncoras na fala e lista de cortes com texto queimado no 1º/último quadro).
 
 ## 3. Transcrever
 
 ```bash
-ffmpeg -v error -y -i <video> -ar 16000 -ac 1 "$OUT/audio16k.wav"
+SRC="$OUT/stems/vocals.wav"; [ -f "$SRC" ] || SRC="<video>"
+ffmpeg -v error -y -i "$SRC" -ar 16000 -ac 1 "$OUT/audio16k.wav"
 whisper-cli -m "$WHISPER_MODEL" -f "$OUT/audio16k.wav" -l en -osrt -of "$OUT/transcript" >/dev/null 2>&1
 cat "$OUT/transcript.srt"; cat "$OUT/packaging/subtitles.srt"   # legenda queimada: tempo mais confiável
 ```
-Troque `-l en` pelo idioma do vídeo.
+Troque `-l en` pelo idioma do vídeo. Quando `stems/vocals.wav` existir, usar a voz separada limpa o Whisper sob música alta.
 
 ## 4. Visão geral
 
@@ -78,12 +84,13 @@ Olhe `$OUT/storyboard.jpg` (todos os cortes) e `$OUT/audio.png` (voz, música, e
 
 Escreva `$OUT/decup/base.json` seguindo `references/base-guia.md` (exemplo real: `references/exemplo-base.json`):
 - partes do enredo (hook / corpo / fecho), cada uma com a função e o molde;
-- visual e câmera: números de `build.py medidas` em linguagem de gente, os 4 regimes, bloco de câmera, faça e evite;
+- visual e câmera: números de `build.py medidas` em linguagem de gente (incl. setup/direção/dureza da luz, `bg_blur`, look/split-toning e aviso se houve recompressão de plataforma), os 4 regimes, bloco de câmera, faça e evite;
 - bíblia visual, cenários, elenco (aparência em inglês para gerar a referência);
-- ferramentas e edição.
+- ferramentas e edição/som/embalagem (áudio por corte vs contínuo de `per_clip_audio`, música/BPM/tom, corte na batida/pausas, SFX, estilo medido das legendas/overlays/stickers e âncoras na fala).
 
-Aplique o que os agentes corrigiram: quem fala, gestos, aparência do elenco.
+Aplique o que os agentes corrigiram: quem fala, gestos, aparência do elenco, SFX confirmados.
 Cada número no texto tem de bater com `build.py medidas`. O que não foi medido vai escrito como inferido.
+O `build.py relatorio` anexa automaticamente as medições completas (`medido`, incluindo miniaturas de stickers e avisos de `overlays_in_frames`) ao HTML.
 
 ## 7. Montar e conferir
 

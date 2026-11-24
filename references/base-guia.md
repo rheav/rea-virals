@@ -20,7 +20,7 @@ Texto em pt-BR; prompts (`prompt`, `look`, `bible`, `camblock`) em inglês.
 | `cast` | Personagens: `name`, `shot`, `role` (pt), `look` (en, para gerar a imagem de referência) |
 | `tools` | Linhas `[o quê, ferramenta, modo, prateleira do Studio]` |
 | `tools_note` | O que não foi testado nas ferramentas (opcional) |
-| `edit` | Linhas `[tema, texto]`: ritmo, corte, legenda, nome, título, música, voz |
+| `edit` | Linhas `[tema, texto]`: ritmo (cortes/min, batida, pausas, jump cuts/punch-ins), corte/transições, áudio por corte (`per_clip_audio`), música (BPM, tom, trechos), SFX, legenda (cor hex, borda/caixa, animação), textos/títulos, stickers/PiP, âncoras na fala, voz |
 
 ### `parts`
 `{"id","g","name","t":[início,fim],"shots":[…],"func","molde"}`
@@ -33,13 +33,25 @@ Texto em pt-BR; prompts (`prompt`, `look`, `bible`, `camblock`) em inglês.
 ### `camera`
 - `intro`: uma frase sobre que câmera o vídeo imita.
 - `numbers`: linhas `[tema, texto]` com os números de `build.py medidas` traduzidos para gente: altura da câmera,
-  tamanho do plano, tremor, cadência (24→30), imagem (ruído/grão), cor (calor, saturação, contraste, brancos), luz
-  (contraste de luz).
+  tamanho do plano, suporte de câmera, tremor, cadência (24→30), imagem (ruído/grão — avisando se houve recompressão de
+  plataforma!), cor (look, calor, saturação, contraste, brancos, split-toning), luz (setup medido, contraste de luz,
+  direção, dureza, profundidade de campo `bg_blur` e separação sujeito/fundo).
 - `regimes`: SEMPRE os 4 ids `travada`, `deriva`, `acao`, `imagem` (o build confere; as cores do relatório
   dependem deles). Para cada um: `name`, `where` (onde aparece neste vídeo), `how` (com os px/s medidos),
   `prompt` (en). Um regime sem cortes pode ficar com texto genérico; a barra o esconde.
 - `camblock`: bloco de câmera (en) para colar no fim de todo prompt.
 - `avoid`: linhas `[faça, evite]`.
+
+### Observações sobre medições novas
+- **Áudio por corte (`per_clip_audio`)**: use o resultado medido em `build.py medidas` (se reseta nos cortes ou corre
+  contínuo em dB) no `how` e no `edit` em vez de tratar como inferido.
+- **Recompressão (`transcoded`)**: se `build.py medidas` acusar recompressão de plataforma, não use `noise_sigma` baixo
+  como prova de IA.
+- **Referências com texto queimado (`overlays_in_frames`)**: ao gerar no Flow (Quadros/Ingredientes), nunca use um
+  `shot_NNN_first.jpg` com legenda/título queimado sem limpar antes — o modelo copia o texto borrado. O relatório já
+  marca automaticamente esses cortes.
+- **Âncoras na fala (`packaging.anchors`)**: textos de destaque e stickers entram vinculados a frases da fala; ao adaptar
+  o molde para outra copy no Studio, mantenha o elemento na frase equivalente, não no segundo original.
 
 Regimes, pelo que o build mede:
 - `travada`: o rea-video viu câmera parada (com ou sem o sujeito se mexendo).

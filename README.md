@@ -10,10 +10,10 @@ Recebe um vídeo e entrega um relatório HTML em português:
   - como a câmera se mexe;
   - onde gerar (Flow, HeyGen) e um prompt em inglês.
 - **Visual e câmera**:
-  - o que foi medido: altura da câmera, tamanho do plano, tremor, cadência, cor, luz;
+  - o que foi medido: altura da câmera, tamanho do plano, suporte, tremor, cadência, cor (incl. look/split-toning), luz (setup, direção, dureza, profundidade `bg_blur`) e alerta de recompressão de plataforma;
   - os 4 jeitos de mexer a câmera, com o prompt de cada um;
   - bíblia visual, cenários, faça e evite.
-- **Elenco** com prompts de aparência, **ferramentas**, **edição e som** e o **roteiro completo**.
+- **Elenco** com prompts de aparência, **ferramentas**, **edição, som e embalagem (Studio)** (áudio por corte vs contínuo, BGM/BPM/tom, corte na batida/pausas, SFX ancorados, estilo medido das legendas, stickers/PiP, âncoras na fala e aviso de texto nos quadros de referência) e o **roteiro completo**.
 
 Usa o [rea-video](https://github.com/JuneYaooo/rea-video) para medir. O agente e alguns subagentes olham os
 quadros (o hook a cada 0,1 s) e escrevem a decupagem.

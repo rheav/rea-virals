@@ -51,16 +51,18 @@ Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em p
   "camera": "parada / acompanha / aproxima / flutua de mão; foco que muda",
   "expressao": "emoções e caretas que importam",
   "objetos": "props que importam",
-  "texto_na_tela": "legenda/título/nome por cima, se houver",
+  "texto_na_tela": "legenda/título/nome/sticker por cima, estilo e se cobre o 1º quadro (risco p/ referência no Flow)",
+  "sfx": "efeitos sonoros percebidos/ancorados neste corte (whoosh, pop, ding, impacto…), se houver",
   "funcao": "uma frase: por que este corte existe na história (provocação, reação, piada, informação, respiro…)",
-  "ligacao": "como emenda com o corte anterior/seguinte (ação contínua, contraplano, reação a…)",
+  "ligacao": "como emenda com o corte anterior/seguinte (corte seco, jump cut, fusão, ação contínua, contraplano, reação a…)",
   "gerar": "Flow Ingredientes (quais personagens) / Flow Quadros / HeyGen / só texto",
   "prompt_en": "Prompt em inglês para gerar ESTE corte: ação completa em ordem, câmera, lente, expressão, fala entre aspas com quem diz. Sem texto na tela.",
-  "corrige": "o que as notas acima (elenco/falas) erram neste corte, se algo"
+  "corrige": "o que as notas acima (elenco/falas/SFX) erram neste corte, se algo"
 }
 ```
 - `momentos`: um item por gesto ou mudança, com o segundo. É o que o relatório mostra primeiro.
 - `quem` nas falas: só o nome (detalhes da prova vão em `corrige`).
+- `texto_na_tela` e `sfx`: aproveite as pistas de `medidas` (embalagem e candidatos de SFX), confirmando pela imagem/fala. Se houver texto queimado no 1º quadro e o corte sugerir Flow Quadros/referência, sinalize para limpar o texto antes.
 - Uma pessoa sozinha falando para a câmera, câmera parada → `gerar` = HeyGen. Duas ou mais pessoas, ou ação → Flow.
 
 Na resposta final, só: caminho do JSON + lista curta do que você achou que muda o sentido de algum corte

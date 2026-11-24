@@ -6,10 +6,10 @@
 <title>Destrinche</title>
 <style>
 :root{--bg:#f6f5f3;--card:#fff;--fg:#1d1b19;--muted:#77706a;--line:#e6e2dd;--soft:#f1eeea;
-  --hook:#e0337a;--body:#0f9488;--fecho:#7c3aed;--accent:#e0337a;
+  --hook:#e0337a;--body:#0f9488;--fecho:#7c3aed;--accent:#e0337a;--warn:#b45309;--warn-bg:#fef3c7;
   --travada:#64748b;--deriva:#0ea5e9;--acao:#f59e0b;--imagem:#a855f7}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725}}
-:root[data-theme="dark"]{--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725;--warn:#fbbf24;--warn-bg:#3b2912}}
+:root[data-theme="dark"]{--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725;--warn:#fbbf24;--warn-bg:#3b2912}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
 .wrap{display:grid;grid-template-columns:210px 1fr;gap:28px;max-width:1360px;margin:0 auto;padding:28px 24px 80px}
@@ -31,6 +31,8 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .tag.hook{background:var(--hook)}.tag.body{background:var(--body)}.tag.fecho{background:var(--fecho)}
 .note{font-size:13px;color:var(--muted)}
 .inferido{border-left:3px solid var(--line);padding-left:10px;font-size:13px;color:var(--muted)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:4px}
 .tl{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 4px}
 .tl a{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
 .tl a:last-child{border-right:0}
@@ -52,6 +54,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
 .meta span,.meta a{font-size:12px;background:var(--soft);border-radius:5px;padding:2px 8px;color:var(--fg);text-decoration:none}
 .meta .rg{color:#fff}
+.meta .ov-warn{background:var(--warn-bg);color:var(--warn)}
 .acao{margin:4px 0 8px}
 .mom{list-style:none;margin:0 0 8px;padding:0;font-size:14px}
 .mom li{display:grid;grid-template-columns:58px 1fr;gap:6px;padding:1px 0}
@@ -60,7 +63,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 .falas div{padding:1px 0}.falas b{color:var(--muted)}
 details.more{font-size:13px;margin:4px 0}
 details.more summary{cursor:pointer;color:var(--muted)}
-.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 12px;font-size:14px;margin:6px 0}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:14px;margin:6px 0}
 .kv dt{color:var(--muted)}.kv dd{margin:0}
 .corrige{font-size:13px;color:var(--accent);margin:4px 0}
 .prompt{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 76px 10px 12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0}
@@ -80,6 +83,9 @@ td.t{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 .rbar div{color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 .regime{display:grid;grid-template-columns:1fr;gap:6px;padding:14px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
 .regime .thumbs img{height:90px}
+.stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}
+.sticker-card{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px}
+.sticker-card img{width:54px;height:54px;object-fit:contain;border-radius:4px;background:var(--soft);flex:none}
 </style>
 </head>
 <body>
@@ -92,10 +98,12 @@ const img = n => `shots/shot_${N3(n)}_first.jpg`;
 const sheet = n => `shots/shot_${N3(n)}.jpg`;
 const f1 = x => Number(x).toFixed(1).replace(".",",")+" s";
 const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const swatch = hex => (typeof hex === "string" && /^#[0-9a-f]{3,8}$/i.test(hex)) ? `<span class="swatch" style="background:${esc(hex)}"></span><code>${esc(hex)}</code>` : "";
 const color = g => `var(--${g})`;
 const partOf = n => A.parts.find(p => p.shots.includes(n));
 const shot = n => A.shots.find(s => s.shot === n);
 const RG = Object.fromEntries(A.camera.regimes.map(r => [r.id, r]));
+const M = A.medido || {};
 const groupName = {hook:"Hook",body:"Corpo",fecho:"Fecho"};
 const span = g => { const ps = A.parts.filter(p=>p.g===g); return ps.length ? [Math.min(...ps.map(p=>p.t[0])), Math.max(...ps.map(p=>p.t[1]))] : null; };
 const spanTxt = g => { const s = span(g); return s ? `${Math.round(s[0])}–${Math.round(s[1])} s` : ""; };
@@ -108,14 +116,23 @@ function clip(s){
   const rg = RG[s.med.regime];
   const mom = (s.momentos||[]).map(m=>`<li><span class="t">${f1(m.t)}</span><span>${esc(m.o_que)}</span></li>`).join("");
   const falas = (s.falas||[]).map(f=>`<div><b>${esc(who(f.quem))}:</b> ${esc(f.fala)}</div>`).join("");
-  const kv = [["Ação inteira",s.acao],["Câmera",s.camera],["Quem",s.quem_no_quadro],["Expressão",s.expressao],["Objetos",s.objetos],["Na tela",s.texto_na_tela],["Emenda",s.ligacao],["Notas",s.corrige]]
+  const medSfx = (s.med?.sfx||[]).map(e=>`${f1(e.t)} ${e.type}${e.on?` (${e.on})`:""}`).join(" · ");
+  const sfxTxt = s.sfx || medSfx;
+  const kv = [["Ação inteira",s.acao],["Câmera",s.camera],["Quem",s.quem_no_quadro],["Expressão",s.expressao],["Objetos",s.objetos],["Na tela",s.texto_na_tela],["SFX",sfxTxt],["Emenda",s.ligacao],["Notas",s.corrige]]
     .filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("");
   const many = (s.momentos||[]).length >= 2;
+  const badges = [
+    `<a class="rg" href="#rg-${rg.id}" style="background:var(--${rg.id})">Câmera: ${rg.name}</a>`,
+    `<span>${esc(s.gerar)}</span>`,
+  ];
+  if (s.med?.trans && s.med.trans !== "cut" && s.med.trans !== "start") badges.push(`<span>Transição: ${esc(s.med.trans_pt||s.med.trans)}</span>`);
+  if (s.sfx || (s.med?.sfx||[]).length) badges.push(`<span>SFX: ${esc(s.sfx || (s.med.sfx||[]).map(e=>e.type).join(", "))}</span>`);
+  if (s.med?.overlay) badges.push(`<span class="ov-warn" title="Há texto/legenda queimada no 1º ou último quadro: limpe antes de usar como referência no Flow">Texto no quadro</span>`);
   return `<div class="clip" id="c${s.shot}">
     <div><img class="sheet" src="${sheet(s.shot)}" loading="lazy"></div>
     <div>
       <div class="head"><h4>Corte ${s.shot}</h4><span class="note">${f1(s.t0)} – ${f1(s.t1)} · ${f1(s.t1-s.t0)}</span></div>
-      <div class="meta"><a class="rg" href="#rg-${rg.id}" style="background:var(--${rg.id})">Câmera: ${rg.name}</a><span>${esc(s.gerar)}</span></div>
+      <div class="meta">${badges.join("")}</div>
       <div class="note">${esc(s.plano)}</div>
       ${s.funcao?`<div class="acao"><b>${esc(s.funcao)}</b></div>`:""}
       ${many?`<ul class="mom">${mom}</ul>`:`<div class="acao">${esc(s.acao)}</div>`}
@@ -129,20 +146,33 @@ const partBlock = p => `<h3 id="${p.id}-g"><span class="tag ${p.g}">${groupName[
   <div class="molde">Molde: ${p.molde}</div>${p.shots.map(n=>clip(shot(n))).join("")}`;
 
 const S = [];
+const tcWarn = M.transcoded?.yes
+  ? `<div class="warn">Vídeo recomprimido por plataforma (${esc((M.transcoded.platforms||[]).join(", ")||"plataforma")}): medições de ruído/grão e dureza de sombra ficam suavizadas; ausência de grão não prova IA.</div>`
+  : "";
 S.push({id:"resumo",nav:"Resumo",html:`
   <h1>${A.title}</h1><p class="sub">${A.file}</p>
   <p style="font-size:17px;margin:6px 0 10px">${A.one}</p>
   <div class="pills">${A.stats.map(s=>`<span class="pill">${s}</span>`).join("")}</div>
-  <p class="inferido">${A.how}</p>
+  <p class="inferido">${A.how}</p>${tcWarn}
   <div class="tl">${A.parts.map(p=>`<a href="#${p.id}" title="${p.name}" style="flex:${p.t[1]-p.t[0]};background:${color(p.g)}">${p.t[1]-p.t[0]>6?p.name:""}</a>`).join("")}</div>
   <div class="tlscale"><span>0 s</span><span>${["hook","body","fecho"].filter(g=>span(g)).map(g=>`${groupName[g]} ${spanTxt(g)}`).join(" · ")}</span><span>${f1(A.parts.at(-1).t[1])}</span></div>
   <div class="strip">${A.shots.map(s=>{const p=partOf(s.shot);return `<figure><a href="#c${s.shot}"><img src="${img(s.shot)}" style="border-color:${color(p.g)}" loading="lazy"></a><figcaption>${f1(s.t0)}</figcaption></figure>`}).join("")}</div>`});
 
 const rcount = Object.fromEntries(A.camera.regimes.map(r=>[r.id,A.shots.filter(s=>s.med.regime===r.id)]));
+const lg = M.light_grade || {};
+const lgRows = [
+  lg.setup ? ["Setup de luz (medido)", lg.setup] : null,
+  (lg.key_direction || lg.vertical || lg.quality) ? ["Direção e dureza", [lg.key_direction, lg.vertical, lg.quality].filter(Boolean).join(" · ")] : null,
+  (lg.depth || lg.separation) ? ["Profundidade e separação", [lg.depth && lg.bg_blur!=null ? `${lg.depth} (bg_blur ${lg.bg_blur})` : lg.depth, lg.separation, lg.mixed_color ? "luz mista" : ""].filter(Boolean).join(" · ")] : null,
+  lg.grade_look ? ["Look de cor (medido)", lg.grade_look + (lg.shadow_b!=null && lg.highlight_b!=null ? ` (sombras b*=${lg.shadow_b}, altas luzes b*=${lg.highlight_b})` : "")] : null,
+  (lg.support_shares && Object.keys(lg.support_shares).length) ? ["Suporte de câmera", Object.entries(lg.support_shares).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(" · ")] : null,
+].filter(Boolean);
+
 S.push({id:"visual",nav:"Visual e câmera",html:`
   <h2>Visual e câmera: como filmar igual</h2>
   <p class="sub">${A.camera.intro}</p>
-  <table>${A.camera.numbers.map(r=>`<tr><td style="width:170px;color:var(--muted)">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
+  <table>${A.camera.numbers.map(r=>`<tr><td style="width:185px;color:var(--muted)">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
+  ${lgRows.length ? `<details class="more"><summary>Medições detalhadas de luz, cor e lente (rea-video)</summary><table>${lgRows.map(r=>`<tr><td style="width:185px;color:var(--muted)">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table></details>` : ""}
   <h3>Os 4 jeitos de mexer a câmera</h3>
   <p class="note">Cada corte foi classificado pelo movimento medido. A barra mostra quanto do vídeo usa cada um.</p>
   <div class="rbar">${A.camera.regimes.map(r=>{const sec=rcount[r.id].reduce((a,s)=>a+s.t1-s.t0,0);return sec?`<div style="flex:${sec};background:var(--${r.id})">${r.name} · ${rcount[r.id].length}</div>`:""}).join("")}</div>
@@ -191,8 +221,76 @@ S.push({id:"ferramentas",nav:"Qual ferramenta",html:`
   ${A.tools.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>
   ${A.tools_note?`<p class="inferido">${A.tools_note}</p>`:""}`});
 
-S.push({id:"edicao",nav:"Edição e som",html:`<h2>Edição e som</h2>
-  <dl class="kv">${A.edit.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`});
+// --- Edição, som e embalagem (Studio) ---
+const au = M.audio || {};
+const ed = M.editing || {};
+const pk = M.packaging || {};
+const somRows = [];
+if (au.per_clip_resets != null) {
+  somRows.push(["Áudio por corte", (au.per_clip_resets ? "Reseta nos cortes (áudio nativo por clipe / som direto)" : "Contínuo entre cortes (VO / trilha montada por cima)") + ` — ${au.at_cuts_db} dB nos cortes vs ${au.within_shots_db} dB dentro do plano`]);
+}
+if (au.music_present || (au.music_segments||[]).length) {
+  const segs = (au.music_segments||[]).map(x=>`${f1(x[0])}–${f1(x[1])}`).join(", ");
+  somRows.push(["Música (medido)", [au.music_ratio!=null?`${Math.round(au.music_ratio*100)}% do vídeo`:"", segs?`trechos: ${segs}`:"", au.bpm?`${au.bpm} BPM`:(au.no_beat?"sem batida marcada":""), au.key?`tom ${au.key}`:"", au.music_ending?`final: ${au.music_ending}`:""].filter(Boolean).join(" · ")]);
+}
+if (ed.cuts_on_beat_ratio != null) {
+  somRows.push(["Corte na batida", `${Math.round(ed.cuts_on_beat_ratio*100)}% na batida` + (ed.cuts_on_beat_chance!=null?` (acaso ${Math.round(ed.cuts_on_beat_chance*100)}%)`:"") + (ed.beat_synced ? " — corte na batida" : "")]);
+}
+if (ed.transitions && Object.keys(ed.transitions).length) {
+  somRows.push(["Transições", Object.entries(ed.transitions).map(([k,v])=>`${k}×${v}`).join(" · ")]);
+}
+const ritBits = [
+  ed.positions!=null ? `${ed.positions} posição(ões) de câmera` : "",
+  ed.jump_cuts ? `${ed.jump_cuts} jump cut(s)` : "",
+  ed.punch_ins ? `${ed.punch_ins} punch-in(s)` : "",
+  ed.cuts_in_pauses!=null ? `${Math.round(ed.cuts_in_pauses*100)}% dos cortes nas pausas da fala` : "",
+].filter(Boolean);
+if (ritBits.length) somRows.push(["Ritmo de corte", ritBits.join(" · ")]);
+if (au.sfx_count) {
+  const sfxTipos = Object.entries(au.sfx_types||{}).map(([k,v])=>`${k}×${v}`).join(" · ");
+  somRows.push(["SFX detectados", `${au.sfx_count} candidato(s) de sinal` + (sfxTipos ? ` (${sfxTipos})` : "")]);
+}
+
+const sfxTable = (au.sfx_anchored||[]).length
+  ? `<details class="more"><summary>SFX ancorados em eventos visuais (${au.sfx_anchored.length} candidatos de sinal)</summary><table><tr><th>Tempo</th><th>Tipo</th><th>Evento na tela</th><th>Confiança</th></tr>${au.sfx_anchored.map(e=>`<tr><td class="t">${f1(e.t)}</td><td>${esc(e.type)}</td><td>${esc(e.on)}</td><td>${esc(e.confidence)}</td></tr>`).join("")}</table></details>`
+  : "";
+
+const packParts = [];
+if (pk.subtitle_style) {
+  const ss = pk.subtitle_style;
+  const bits = [
+    `${ss.count} linhas`,
+    ss.band ? `posição: ${esc(ss.band)}` : "",
+    ss.fill ? `cor: ${swatch(ss.fill)}` : "",
+    ss.stroke ? `borda: ${swatch(ss.stroke)}` : "",
+    ss.box ? `caixa: ${swatch(ss.box)}` : "",
+    ss.highlight ? `destaque: ${swatch(ss.highlight)}` : "",
+    ss.line_h_pct ? `altura ${ss.line_h_pct}%` : "",
+    (ss.anims||[]).length ? `entrada: ${esc(ss.anims.join(", "))}` : "",
+  ].filter(Boolean);
+  packParts.push(`<p><b>Legenda (medido):</b> ${bits.join(" · ")}</p>`);
+}
+if ((pk.anchors||[]).length) {
+  packParts.push(`<h4>Âncoras na fala (ao trocar a copy no Studio, alinhar pela frase, não pelo segundo)</h4><table><tr><th>Tempo</th><th>Elemento</th><th>Texto / ID</th><th>Na fala</th></tr>${pk.anchors.map(a=>`<tr><td class="t">${f1(a.t)}</td><td>${esc(a.kind)}</td><td>${esc(a.label)}</td><td>${esc(a.where)}</td></tr>`).join("")}</table>`);
+}
+if ((pk.overlays||[]).length) {
+  packParts.push(`<details class="more"><summary>Textos de destaque, títulos e rótulos (${pk.overlays.length})</summary><table><tr><th>Tempo</th><th>Tipo</th><th>Texto</th><th>Estilo</th><th>Entrada</th></tr>${pk.overlays.map(o=>`<tr><td class="t">${f1(o.t0)}–${f1(o.t1)}</td><td>${esc(o.kind)}</td><td>${esc(o.text)}</td><td>${[swatch(o.fill),o.stroke?`borda ${swatch(o.stroke)}`:""].filter(Boolean).join(" ")||"—"}</td><td>${esc(o.anim||"—")}</td></tr>`).join("")}</table></details>`);
+}
+if ((pk.stickers||[]).length) {
+  packParts.push(`<h4>Stickers, GIFs e Picture-in-Picture (${pk.stickers.length})</h4><div class="stickers">${pk.stickers.map(st=>`<div class="sticker-card">${st.data_uri?`<img src="${st.data_uri}" alt="${esc(st.id)}">`:""}<div><b>${esc(st.kind)}</b><div class="note">${f1(st.t0)}–${f1(st.t1)}${st.crosses_cut?" · cruza corte":""}</div>${st.anchor?`<div class="note">${esc(st.anchor)}</div>`:""}</div></div>`).join("")}</div>`);
+}
+if (pk.global_layers) {
+  packParts.push(`<p class="note">Camadas persistentes entre cortes: área fixa ${Math.round(pk.global_layers.frozen_ratio*100)}% (${pk.global_layers.boxes} região(ões)).</p>`);
+}
+if ((pk.shots_with_overlay||[]).length) {
+  packParts.push(`<div class="warn"><b>Texto queimado nos quadros de referência (overlays_in_frames):</b> cortes ${pk.shots_with_overlay.map(n=>`<a href="#c${n}" style="color:inherit">#${n}</a>`).join(", ")} têm texto sobre o 1º ou último quadro. Limpe o texto ou pegue um quadro limpo antes de usar <code>shot_NNN_first.jpg</code> como referência no Flow.</div>`);
+}
+
+S.push({id:"edicao",nav:"Edição, som e Studio",html:`<h2>Edição, som e embalagem (Studio)</h2>
+  <dl class="kv">${A.edit.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
+  ${somRows.length ? `<h3>Medições de som e ritmo (rea-video)</h3><table>${somRows.map(r=>`<tr><td style="width:170px;color:var(--muted)">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}
+  ${sfxTable}
+  ${packParts.length ? `<h3>Embalagem e overlays para o Studio</h3>${packParts.join("")}` : ""}`});
 
 const lines = A.shots.flatMap(s=>(s.falas||[]).map(f=>({...f, shot:s.shot})));
 S.push({id:"roteiro",nav:"Roteiro completo",html:`
