@@ -173,7 +173,7 @@ if (T.takes.length) {
   const spoken = T.takes.filter(t => t.palavras);
   const nW = spoken.reduce((a, t) => a + t.palavras, 0), dW = spoken.reduce((a, t) => a + t.dur, 0);
   const pace = dW ? `<p class="note">O original fala ${nW} palavras em ${f1(dW)} (${(nW / dW).toFixed(1).replace(".", ",")} palavras/s). O Omni diz ${T.palavras_por_s}/s: juntado, sem os silêncios, a fala fica com cerca de ${f1(nW / T.palavras_por_s)}.</p>` : "";
-  const moves = A.shots.map(s => s.movimento_en || "").filter(Boolean);
+  const moves = T.movimentos || [];  // uma por cena do roteiro, na mesma ordem (os cortes sem fala não entram)
   S.push({id:"avatar",nav:"Gerar com o seu avatar",html:`
   <h2>Gerar com o seu avatar</h2>
   <p class="sub">${T.takes.length} takes, um por corte. Os prompts não descrevem a pessoa do vídeo: quem aparece é o Look do seu avatar. Tudo isto também está em <code>takes.json</code>, ao lado deste relatório.</p>
@@ -189,7 +189,7 @@ if (T.takes.length) {
   ${T.takes.map(t=>`<tr><td><a href="#c${t.n}">${t.n}</a></td><td><img src="${img(t.n)}" loading="lazy" style="height:72px;aspect-ratio:9/16;object-fit:cover;border-radius:4px"></td><td class="t">${f1(t.t0)} · ${f1(t.dur)}</td><td>${esc(t.fala)||'<span class="note">sem fala</span>'}</td><td class="t">${t.gerar_s} s · ${t.palavras} pal.</td><td class="note">${warnOf(t)}</td></tr>`).join("")}</table>
   <h3>Roteiro para colar no Flow</h3>
   ${P(T.roteiro_flow)}
-  ${moves.length ? `<h3>Movimentos (campo Movimentos da Direção; o Flow espalha em ordem pelos takes)</h3>${P(moves.join("\n"))}` : ""}`});
+  ${moves.length ? `<h3>Movimentos (campo Movimentos da Direção: um por cena do roteiro, na mesma ordem)</h3>${P(moves.join("\n"))}` : ""}`});
 }
 
 const rcount = Object.fromEntries(A.camera.regimes.map(r=>[r.id,A.shots.filter(s=>s.med.regime===r.id)]));

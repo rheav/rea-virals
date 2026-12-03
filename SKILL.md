@@ -138,6 +138,49 @@ Não cole JSON nem tabelas enormes. Ofereça o próximo passo, sem fazer: criar 
 (`flow_looks_criar_e_acompanhar` do MCP ugc-gen: blueprint = a foto do avatar, fotos = `cortes/cNNN_look.jpg` dos
 cenários; 0 crédito). Os takes de vídeo são pagos: só com o pedido dele.
 
+## 10. Gerar com o avatar (só quando o dono pedir)
+
+O caminho provado em 2026-12-03 (vídeo de 137 s, 35 cortes, blueprint = uma ficha de personagem). Do relatório, a
+geração usa só: os quadros (`cortes/`), `hook/hook.json` e `takes.json` (`roteiro_flow` + `movimentos`). O resto é
+para conferir e para o Studio (textos, legendas, sons).
+
+1. Coleção: `flow_colecao_gerir` `criar`, depois `definir_blueprint` com a foto do avatar.
+2. Hook quadro a quadro: os passos 3–6 de "Só o hook" abaixo. O Look do corpo vai no mesmo lote: a foto é o
+   `cortes/cNNN_look.jpg` do cenário (o `scenes[].shot` do `base.json`), com o mesmo `prompt_quadro`.
+3. Escolha os Looks olhando, ao lado do quadro original: a mesma pose e os mesmos objetos; o rosto do avatar, não o da
+   pessoa do vídeo (1 de 14 puxou o rosto original); a luz do rosto igual à do quadro (um Look 44% mais claro fez o
+   rosto "acender" no corte). Peça 2–4 por quadro (0 crédito) e aprove um.
+4. Corpo: `flow_roteiro_gerar` em Âncora (`ancora` = o Look do corpo, `continuidade: anchor`, `ritmo: fast`,
+   `duracao: 10`), `roteiro` = `roteiro_flow`, `direcao: {moves: movimentos}`. Primeiro `limite: 2` e confira a
+   imagem e a fala (Whisper), depois o roteiro inteiro. Se o hook foi feito quadro a quadro e tem fala, tire as falas
+   dele do começo do roteiro e dos movimentos.
+5. Recusa "bloqueado pela política": refaça uma vez (`flow_job_agir` `redo`). Recusou de novo é o texto da fala (sem a
+   linha de movimento recusou igual): troque o mínimo de palavras e diga ao dono quais (ex.: "right now" saiu).
+6. `flow_finalizar_video` `juntar` (corta os silêncios), junte o hook na frente com ffmpeg e rode
+   `build.py comparar "$OUT" <final.mp4>`. Mostre ao dono o lado a lado, os créditos gastos e o que mudou no texto.
+
+## Só o hook (quadro a quadro)
+
+Quando o dono quer só o começo ("só o hook", "o começo desse vídeo"), ou para testar antes do vídeo inteiro:
+
+1. Passos 1 a 4 como acima (rea-video, Whisper, `cortes.py`). Olhe `medidas` e o storyboard e decida onde o hook
+   acaba: o fim de um corte, em geral até a 1ª frase ou o 1º bloco visual (3–8 s).
+2. `python3 "$SKILL_DIR/scripts/build.py" brief "$OUT" --ate <s>`: o brief só com os cortes do hook. Um agente só
+   (`A`), com `--every 0.1` em todos os cortes e quadro a quadro (1/30 s) em cada salto.
+3. `python3 "$SKILL_DIR/scripts/build.py" hook "$OUT" --ate <s>` grava `$OUT/hook/hook.json`: por corte, o 1º quadro
+   (`quadro`), o prompt com o avatar, a fala e a duração do take; e `prompt_quadro`, o prompt do Look de um quadro.
+4. No Flow (MCP ugc-gen, 0 crédito): `flow_looks_criar_e_acompanhar` com blueprint = a foto do avatar, fotos = o
+   `quadro` de cada corte e **prompt = `prompt_quadro`**. O prompt padrão de Look refaz a pose para o HeyGen (uma mão
+   só) e desmonta a cena. Escolha um Look por corte.
+5. Um take por corte: `flow_gerar_video` com `primeiro_quadro` = o Look do corte, `prompt` = o do corte, `duracao` =
+   `gerar_s` (pago: Omni 1.2 a 720p custa 3 cr/s).
+6. `python3 "$SKILL_DIR/scripts/build.py" hook "$OUT" --montar take1.mp4 take2.mp4 …` (na ordem; com fala precisa de
+   `WHISPER_MODEL`): apara cada take (sem fala: a duração do corte original; com fala: até o fim da fala) e junta em
+   `hook/hook.mp4`, com `hook/lado-a-lado.mp4` (original | reprodução) e `hook/quadros.jpg` (um quadro a cada 0,5 s
+   dos dois). Mostre ao dono o lado a lado.
+
+`build.py comparar "$OUT" <video> [--ate <s>]` faz o mesmo lado a lado para o vídeo inteiro reproduzido.
+
 ## Não faça
 
 - Descrever um corte só pelo 1º quadro ou pela folha de 4 quadros.

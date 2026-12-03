@@ -247,12 +247,45 @@ def main():
         assert [t["fala"] for t in tk["takes"]] == ["Oi", "tudo bem?", "Olha só", "Oi", ""]
         assert tk["roteiro_flow"].startswith("Oi\n---\ntudo bem?\n---\nOlha só")
         assert tk["takes"][0]["gerar_s"] == 3 and tk["takes"][0]["cabe"]
+        assert len(tk["movimentos"]) == 4 and tk["movimentos"][2] == "points at the camera"  # alinhado às 4 falas
         assert '"cortes/c003_look.jpg"' in html and '"jump cut (achado)"' in html and '"movimento_en"' in html
         script = re.search(r"<script>(.*)</script>", html, re.S).group(1)
         if shutil.which("node"):
             js = out / "r5.js"
             js.write_text(script)
             subprocess.run(["node", "--check", str(js)], check=True)
+
+        # Só o hook: o brief e o hook.json levam só os cortes que começam antes de --ate
+        hb = build.brief(out, 4, ate=3.0).read_text()
+        assert "- corte 2: 2.00–3.00 s" in hb and "- corte 3:" not in hb and "Trechos: A = cortes 1–2" in hb
+        if shutil.which("ffmpeg"):
+            ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)  # noqa: E731
+            src = out / "orig.mp4"
+            ff("-f", "lavfi", "-i", "testsrc=s=180x320:r=30:d=8", "-f", "lavfi", "-i", "sine=d=8", "-shortest", str(src))
+            c = json.loads((out / "cortes.json").read_text())
+            (out / "cortes.json").write_text(json.dumps(dict(c, video=str(src))))
+            for f, part in (("A", dec5[:3]), ("B", dec5[3:])):
+                (out / "decup" / f"{f}.json").write_text(json.dumps([dict(s, prompt_blueprint_en=f"bp {s['shot']}") for s in part]))
+            hj = json.loads(build.hook(out, 3.0).read_text())
+            assert [x["n"] for x in hj["cortes"]] == [1, 2] and hj["ate"] == 3.0 and "image 1" in hj["prompt_quadro"]
+            assert hj["cortes"][0]["quadro"].endswith("cortes/c001_first.jpg") and hj["cortes"][1]["prompt"] == "bp 2"
+            hj = json.loads(build.hook(out, 8.0).read_text())  # os 5 cortes: 4 com fala, o 5º sem
+            takes5 = []
+            for i in range(5):
+                tf = out / f"take{i}.mp4"
+                audio = [] if i == 4 else ["-f", "lavfi", "-i", "sine=d=3", "-shortest"]  # o 5º vem sem som
+                ff("-f", "lavfi", "-i", "testsrc=s=360x640:r=24:d=3", *audio, str(tf))
+                takes5.append(tf)
+            build.speech_end = lambda p: 0.8  # sem Whisper no teste: a fala acaba em 0,8 s
+            build.montar(out, takes5)
+            got = build._dur(out / "hook" / "hook.mp4")
+            assert abs(got - (4 * 1.0 + 2.0)) < 0.1, got  # com fala: até 0,8 + 0,2 s; sem fala: a duração do corte (2 s)
+            assert (out / "hook" / "lado-a-lado.mp4").is_file() and (out / "hook" / "quadros.jpg").is_file()
+            try:
+                build.montar(out, takes5[:2])
+                raise AssertionError("aceitou takes de menos")
+            except SystemExit as e:
+                assert "5 cortes" in str(e)
 
         # cortes.json de outra rodada do rea-video é recusado
         (out / "cortes.json").write_text(json.dumps({"version": 1, "shots": 3, "duration": 8.0, "units": U}))

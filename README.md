@@ -31,6 +31,10 @@ Requer `rea-video`, `ffmpeg`, `whisper-cli` (whisper.cpp) com um modelo `ggml-*.
 ## Usar
 
 Peça ao agente: "destrincha este vídeo: ~/Downloads/video.mp4". O passo a passo está em [SKILL.md](SKILL.md).
+
+Só o hook: "reproduz só o hook deste vídeo com o meu avatar". O agente decupa só os primeiros cortes, quadro a quadro,
+e grava `hook/hook.json`. Nele, cada corte tem o 1º quadro, que vira o Look do avatar na mesma pose, e o prompt do
+take. Depois `build.py hook --montar` apara os takes gerados e junta tudo, com o original ao lado para comparar.
 Os destrinches ficam em `out/<nome>/` (fora do git).
 
 ## Teste

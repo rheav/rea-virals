@@ -15,6 +15,10 @@ Uso:
   python3 build.py medidas <out> [--trechos 4] [--json]   números + trechos (--json grava <out>/medidas.json)
   python3 build.py brief <out> [--trechos 4]              grava <out>/decup/brief.md com cortes e falas preenchidos
   python3 build.py relatorio <out>                        monta <out>/relatorio.html e <out>/takes.json
+  python3 build.py brief <out> --ate 6.0                  só o hook: brief só com os cortes até 6,0 s
+  python3 build.py hook <out> [--ate 6.0]                 grava <out>/hook/hook.json (um take por corte do hook)
+  python3 build.py hook <out> --montar t1.mp4 t2.mp4 …    apara e junta os takes gerados → hook/hook.mp4 + comparação
+  python3 build.py comparar <out> <video> [--ate S]       lado a lado com o original → <out>/comparar/
 """
 from __future__ import annotations
 
@@ -22,8 +26,11 @@ import base64
 from collections import Counter
 import json
 import math
+import os
 import statistics as st
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 TEMPLATE = Path(__file__).with_name("template.html")
@@ -804,11 +811,13 @@ def medidas(out: Path, n: int = 4, as_json: bool = False) -> str:
     return "\n".join(L)
 
 
-def brief(out: Path, n: int = 4) -> Path:
+def brief(out: Path, n: int = 4, ate: float | None = None) -> Path:
     """Grava <out>/decup/brief.md a partir de references/brief-modelo.md, com vídeo, cortes e falas preenchidos.
-    Ficam para o agente só {{UMA_FRASE_SOBRE_O_VIDEO}} e {{ELENCO…}}."""
+    Ficam para o agente só {{UMA_FRASE_SOBRE_O_VIDEO}} e {{ELENCO…}}. Com `ate`, só os cortes do hook, num trecho só."""
     b = _load(out / "breakdown.json")
     U = units(out, b)
+    if ate is not None:
+        U, n = hook_units(U, ate), 1
     S = b["shots"]
     src = b.get("source") or {}
     c = _load(out / "cortes.json") if (out / "cortes.json").is_file() else {}
@@ -870,10 +879,172 @@ def takes(U: list[dict], words: list[dict], shots: list[dict]) -> dict:
             "fala_rapida": bool(n_words and n_words / u["duration"] > WORDS_PER_S),
             "look": u.get("look") or u.get("first"), "look_t": u.get("look_t"), "look_texto": u.get("look_text"),
             "gerar": s.get("gerar"), "prompt_blueprint_en": s.get("prompt_blueprint_en"), "prompt_en": s.get("prompt_en"),
+            "movimento": (s.get("movimento_en") or "").strip()[:300],  # o Roteiro aceita até 300 caracteres
         })
-    roteiro = "\n---\n".join(t["fala"] for t in out if t["fala"])
-    return {"takes": out, "roteiro_flow": roteiro, "palavras_por_s": WORDS_PER_S, "sem_fala_s": IDLE_S,
+    falados = [t for t in out if t["fala"]]
+    # `movimentos` anda junto com as cenas do roteiro (uma por fala): é o `direcao.moves` do flow_roteiro_gerar
+    return {"takes": out, "roteiro_flow": "\n---\n".join(t["fala"] for t in falados),
+            "movimentos": [t["movimento"] for t in falados], "palavras_por_s": WORDS_PER_S, "sem_fala_s": IDLE_S,
             "take_s": [TAKE_MIN_S, TAKE_MAX_S]}
+
+
+# O Look de um quadro do hook: o MESMO quadro com o avatar no lugar da pessoa. O prompt de Look do app (LOOK_PROMPT)
+# não serve aqui: ele refaz a pose para o HeyGen (uma mão só, boca entreaberta), e o hook precisa da pose do original.
+# A frase da luz veio de um Look com o rosto 44% mais claro que o quadro (L 49 contra 34): o take manteve a luz e o
+# rosto "acendeu" no corte (2026-12-03).
+FRAME_SWAP_PROMPT = (
+    "Recreate image 2 as ONE photorealistic video frame with exactly the same composition: same camera position, "
+    "framing, lens and angle; the same pose of the body, head, gaze and BOTH hands; every prop in the same place and "
+    "state (what each hand holds, what is inside each container); the same set, light and colors. The light on the "
+    "face and body is image 2's: the same exposure, warmth, direction and shadows, never brighter, never relit or "
+    "evened out. Only the person "
+    "changes: they become the character of image 1, with image 1's exact face, skin tone, hair (or lack of it), ears, "
+    "jewellery and distinctive traits, never the face, hair or skin of the person in image 2. Keep image 2's clothing, "
+    "fitted to the new body. Image 1 may be a character sheet with many panels: take only the identity from it and "
+    "output a single frame, never a sheet or a grid. Remove every caption, title, sticker, emoji, logo and UI element "
+    "of image 2. Raw vertical 9:16 phone video frame: natural skin texture, real phone sharpness and noise, no beauty "
+    "filter, no studio polish."
+)
+
+
+def hook_units(U: list[dict], ate: float) -> list[dict]:
+    """Os cortes que começam antes de `ate` (o fim do hook, em segundos)."""
+    H = [u for u in U if u["start"] < ate - 0.05]
+    if not H:
+        sys.exit(f"nenhum corte começa antes de {ate} s")
+    return H
+
+
+def _hook_end(out: Path, U: list[dict]) -> float:
+    """Sem --ate: o fim da 1ª parte do base.json (o hook do destrinche completo)."""
+    p = out / "decup" / "base.json"
+    if not p.is_file():
+        sys.exit("diga onde o hook acaba: --ate <segundos> (o fim do último corte do hook)")
+    last = max(_load(p)["parts"][0]["shots"])
+    return float(U[last - 1]["end"])
+
+
+def _decup(out: Path) -> dict[int, dict]:
+    return {s["shot"]: s for f in sorted((out / "decup").glob("[A-Z].json")) for s in _load(f)}
+
+
+def _source(out: Path) -> Path:
+    c = _load(out / "cortes.json") if (out / "cortes.json").is_file() else {}
+    b = _load(out / "breakdown.json")
+    v = c.get("video") or (b.get("source") or {}).get("path")
+    if not v or not Path(v).is_file():
+        sys.exit(f"não achei o vídeo original ({v})")
+    return Path(v)
+
+
+def hook(out: Path, ate: float | None = None) -> Path:
+    """<out>/hook/hook.json: um take por corte do hook, quadro a quadro. Cada take parte do 1º quadro do corte (que vira
+    o Look do avatar naquela pose e naquele momento da ação), dura o mínimo do Omni e é aparado de volta à duração do
+    original na montagem: assim os jump cuts saem iguais."""
+    b = _load(out / "breakdown.json")
+    U = units(out, b)
+    ate = _hook_end(out, U) if ate is None else ate
+    H = hook_units(U, ate)
+    shots = _decup(out)
+    falta = [u["index"] for u in H if u["index"] not in shots]
+    if falta:
+        sys.exit(f"decupagem do hook incompleta: faltam os cortes {falta}")
+    tk = takes(H, whisper_words(out), list(shots.values()))
+    cortes = []
+    for t, u in zip(tk["takes"], H):
+        if not t["prompt_blueprint_en"]:
+            sys.exit(f"corte {t['n']} sem prompt_blueprint_en na decupagem")
+        cortes.append({**{k: t[k] for k in ("n", "t0", "t1", "dur", "fala", "palavras", "gerar_s", "cabe")},
+                       "quadro": str(out / u["first"]),
+                       "prompt": t["prompt_blueprint_en"],
+                       "movimento": shots[t["n"]].get("movimento_en")})
+    data = {"video": str(_source(out)), "ate": round(float(H[-1]["end"]), 3), "cortes": cortes,
+            "prompt_quadro": FRAME_SWAP_PROMPT,
+            "como": ["Look: no Flow, Looks em massa com `prompt_quadro` (não o prompt padrão), blueprint = a foto do "
+                     "avatar, fotos = o `quadro` de cada corte",
+                     "Take: um vídeo por corte, 1º quadro = o Look daquele corte, `prompt`, duração `gerar_s`",
+                     "Montar: build.py hook <out> --montar take1.mp4 take2.mp4 … (na ordem dos cortes)"]}
+    dest = out / "hook" / "hook.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return dest
+
+
+def _run(cmd: list[str]) -> str:
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"{cmd[0]} falhou: {r.stderr.strip()[-400:]}")
+    return r.stdout
+
+
+def _dur(p: Path) -> float:
+    return float(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)]))
+
+
+def _has_audio(p: Path) -> bool:
+    return bool(_run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(p)]).strip())
+
+
+def _whisper_model() -> str:
+    m = os.environ.get("WHISPER_MODEL")
+    if not m:
+        sys.exit("defina WHISPER_MODEL (o ggml-large*.bin do Whisper) para aparar os takes com fala")
+    return m
+
+
+def speech_end(p: Path) -> float:
+    """Onde a fala de um take gerado termina (fim da última palavra no Whisper)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "a.wav"
+        _run(["ffmpeg", "-v", "error", "-y", "-i", str(p), "-ar", "16000", "-ac", "1", str(wav)])
+        model = _whisper_model()
+        preset = "large.v3" if "large-v3" in model and "turbo" not in model else ("large.v3.turbo" if "turbo" in model else "medium")
+        _run(["whisper-cli", "-m", model, "-f", str(wav), "-l", "auto", "-dtw", preset, "-nfa", "-ojf", "-of", str(Path(tmp) / "transcript")])
+        ws = whisper_words(Path(tmp))
+    return max((w["end"] for w in ws), default=0.0)
+
+
+def montar(out: Path, files: list[Path]) -> Path:
+    """Apara cada take gerado (sem fala: a duração do corte original; com fala: até o fim da fala) e junta na ordem."""
+    h = _load(out / "hook" / "hook.json")
+    C = h["cortes"]
+    if len(files) != len(C):
+        sys.exit(f"o hook tem {len(C)} cortes: mande {len(C)} takes, na ordem")
+    ins, chains = [], []
+    for i, (c, f) in enumerate(zip(C, files)):
+        z = min(_dur(f), c["dur"] if not c["palavras"] else speech_end(f) + 0.2)
+        ins += ["-i", str(f)]
+        chains.append(f"[{i}:v]trim=0:{z:.3f},setpts=PTS-STARTPTS,scale=720:1280,setsar=1,fps=30[v{i}];")
+        a = f"[{i}:a]" if _has_audio(f) else f"anullsrc=r=48000:cl=stereo,"
+        chains.append(f"{a}atrim=0:{z:.3f},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[a{i}];")
+    n = len(C)
+    graph = "".join(chains) + "".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+    dest = out / "hook" / "hook.mp4"
+    _run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+          "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", str(dest)])
+    comparar(out, dest, h["ate"])
+    return dest
+
+
+def comparar(out: Path, video: Path, ate: float | None = None) -> Path:
+    """O original (até `ate`) e a reprodução lado a lado (lado-a-lado.mp4, com o som da reprodução) e uma folha com um
+    quadro a cada 0,5 s dos dois, original em cima (quadros.jpg)."""
+    src = _source(out)
+    ate = ate or _dur(src)
+    dest = out / ("hook" if video.parent.name == "hook" else "comparar")
+    dest.mkdir(parents=True, exist_ok=True)
+    side = dest / "lado-a-lado.mp4"
+    _run(["ffmpeg", "-v", "error", "-y", "-t", f"{ate:.3f}", "-i", str(src), "-i", str(video), "-filter_complex",
+          "[0:v]scale=540:960,setsar=1,fps=30[a];[1:v]scale=540:960,setsar=1,fps=30[b];[a][b]hstack=inputs=2[v]",
+          "-map", "[v]", "-map", "1:a?", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", str(side)])
+    step = max(0.5, ate / 24)  # um quadro a cada 0,5 s; num vídeo longo, 24 quadros espalhados
+    n = max(2, round(ate / step))
+    sheet = dest / "quadros.jpg"
+    _run(["ffmpeg", "-v", "error", "-y", "-t", f"{ate:.3f}", "-i", str(src), "-i", str(video), "-filter_complex",
+          f"[0:v]fps=1/{step:.4f},scale=160:-2,tile={n}x1:color=black[a];"
+          f"[1:v]fps=1/{step:.4f},scale=160:-2,tile={n}x1:color=black[b];[a][b]vstack[v]",
+          "-map", "[v]", "-frames:v", "1", "-q:v", "3", str(sheet)])
+    return side
 
 
 def build(out: Path) -> Path:
@@ -932,13 +1103,20 @@ def build(out: Path) -> Path:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) < 2 or args[0] not in ("medidas", "brief", "relatorio"):
+    if len(args) < 2 or args[0] not in ("medidas", "brief", "relatorio", "hook", "comparar"):
         sys.exit(__doc__)
     out = Path(args[1]).expanduser().resolve()
     n = int(args[args.index("--trechos") + 1]) if "--trechos" in args else 4
+    ate = float(args[args.index("--ate") + 1]) if "--ate" in args else None
     if args[0] == "medidas":
         print(medidas(out, n, as_json="--json" in args))
     elif args[0] == "brief":
-        print(brief(out, n))
+        print(brief(out, n, ate))
+    elif args[0] == "hook" and "--montar" in args:
+        print(montar(out, [Path(f).expanduser().resolve() for f in args[args.index("--montar") + 1:]]))
+    elif args[0] == "hook":
+        print(hook(out, ate))
+    elif args[0] == "comparar":
+        print(comparar(out, Path(args[2]).expanduser().resolve(), ate))
     else:
         print(build(out))
