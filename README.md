@@ -4,11 +4,13 @@ Skill de agente (Claude Code, Codex) que destrincha um vídeo viral para reprodu
 
 Recebe um vídeo e entrega um relatório HTML em português:
 - **Enredo** em partes (hook, corpo, fecho), cada uma com um molde para trocar pelo seu tema.
-- **Corte a corte**:
+- **Corte a corte**, inclusive os jump cuts de talking head que o rea-video não vê (`scripts/cortes.py`):
   - os quadros do corte;
   - cada gesto com o segundo exato, e quem fala o quê;
   - como a câmera se mexe;
-  - onde gerar (Flow, HeyGen) e um prompt em inglês.
+  - onde gerar (Flow, HeyGen) e o prompt em inglês para refazer o corte com o **seu avatar** (blueprint).
+- **Gerar com o seu avatar**: o quadro de cada cenário para o Look, um take por corte com a fala e a duração que cabe
+  no Omni 1.2, o roteiro para colar no Flow e os movimentos (também em `takes.json`).
 - **Visual e câmera**:
   - o que foi medido: altura da câmera, tamanho do plano, suporte, tremor, cadência, cor (incl. look/split-toning), luz (setup, direção, dureza, profundidade `bg_blur`) e alerta de recompressão de plataforma;
   - os 4 jeitos de mexer a câmera, com o prompt de cada um;
@@ -35,4 +37,5 @@ Os destrinches ficam em `out/<nome>/` (fora do git).
 
 ```bash
 python3 tests/test_build.py
+PY="$(sed -n '1s/^#!//p' "$(command -v rea-video)")"; "$PY" tests/test_cortes.py   # com o Python do rea-video
 ```

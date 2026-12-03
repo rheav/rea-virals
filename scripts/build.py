@@ -1,21 +1,27 @@
-"""rea-virals: medidas e relatório de um destrinche.
+"""rea-virals: medidas, brief e relatório de um destrinche.
 
 Uma pasta de destrinche (<out>) tem:
   breakdown.json        saída do `rea-video decompose` (medições por corte, som e embalagem)
   shots/                quadros do rea-video (shot_NNN.jpg, shot_NNN_first.jpg)
   packaging/            legendas, overlays e recortes de stickers/PiP (quando detectados)
+  transcript.json       whisper-cli -ojf com -dtw (tempo de cada palavra)
+  cortes.json, cortes/  unidades de `scripts/cortes.py` (jump cuts achados + divisões em takes) e seus quadros
   decup/base.json       análise geral (partes, câmera, elenco, cenários…), escrita pelo agente
   decup/[A-Z].json      decupagem corte a corte, um arquivo por trecho
 
+Sem cortes.json, as unidades são os cortes do rea-video.
+
 Uso:
-  python3 build.py medidas <out> [--trechos 4]   números de câmera/cor/luz/som/embalagem + trechos
-  python3 build.py relatorio <out>               monta <out>/relatorio.html
+  python3 build.py medidas <out> [--trechos 4] [--json]   números + trechos (--json grava <out>/medidas.json)
+  python3 build.py brief <out> [--trechos 4]              grava <out>/decup/brief.md com cortes e falas preenchidos
+  python3 build.py relatorio <out>                        monta <out>/relatorio.html e <out>/takes.json
 """
 from __future__ import annotations
 
 import base64
 from collections import Counter
 import json
+import math
 import statistics as st
 import sys
 from pathlib import Path
@@ -27,6 +33,8 @@ TRANS_PT = {
     "start": "início",
     "cut": "corte seco",
     "jump": "jump cut",
+    "jump_inferred": "jump cut (achado)",
+    "split": "divisão (take)",
     "flash": "flash",
     "fade": "fade",
     "dissolve": "fusão",
@@ -108,6 +116,66 @@ def regime(r: dict) -> str:
 
 def _load(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+# A conta do Roteiro do ugc-factory para o Omni 1.2 Flash (scriptCut em web/src/lib/flow/models.ts): ritmo rápido de
+# 3 palavras/s, 1,7 s do take sem fala, duração livre de 3 a 10 s em Âncora (OMNI_FL_MAX_SECONDS).
+WORDS_PER_S = 3.0
+IDLE_S = 1.7
+TAKE_MIN_S, TAKE_MAX_S = 3, 10
+
+
+def whisper_words(out: Path) -> list[dict]:
+    """Palavras de <out>/transcript.json (whisper-cli -ojf): {word, t, start, end}. `t` é o tempo DTW (onde a palavra
+    começa; precisa de -dtw <preset> -nfa) e cai para o início do token sem DTW. Mesma regra do parseWhisperDtw do
+    ugc-factory: pontuação solta gruda na palavra anterior."""
+    p = out / "transcript.json"
+    if not p.is_file():
+        return []
+    words: list[dict] = []
+    for seg in _load(p).get("transcription") or []:
+        for tk in seg.get("tokens") or []:
+            text = str(tk.get("text") or "")
+            trimmed = text.strip()
+            if not trimmed or (trimmed.startswith("[") and trimmed.endswith("]")):
+                continue
+            off = tk.get("offsets") or {}
+            a, z = float(off.get("from") or 0) / 1000, float(off.get("to") or 0) / 1000
+            dtw = tk.get("t_dtw")
+            at = dtw / 100 if isinstance(dtw, (int, float)) and dtw >= 0 else a
+            punct = not any(ch.isalnum() for ch in trimmed)
+            if not words or (text.startswith(" ") and not punct):
+                words.append({"word": trimmed, "t": round(at, 3), "start": a, "end": z})
+            else:
+                words[-1]["word"] += trimmed
+                if not punct:
+                    words[-1]["end"] = z
+    return words
+
+
+def unit_words(u: dict, words: list[dict]) -> list[dict]:
+    """As palavras que começam dentro da unidade (pelo tempo DTW, com 50 ms de folga para trás)."""
+    return [w for w in words if u["start"] - 0.05 <= float(w["t"]) < u["end"] - 0.05]
+
+
+def units(out: Path, b: dict) -> list[dict]:
+    """As unidades da decupagem: as de cortes.json (jump cuts achados + divisões) ou os cortes do rea-video.
+    Cada uma tem index/start/end/duration (como um corte do breakdown), shot (o corte do rea-video que a contém),
+    kind e os quadros (sheet, first, look)."""
+    S = b.get("shots") or []
+    p = out / "cortes.json"
+    if p.is_file():
+        c = _load(p)
+        if c.get("shots") != len(S) or abs(float(c.get("duration") or 0) - float(S[-1]["end"])) > 0.05:
+            sys.exit("cortes.json é de outra rodada do rea-video: rode scripts/cortes.py de novo")
+        U = [dict(u) for u in c["units"]]
+    else:
+        U = [{"index": r["index"], "start": r["start"], "end": r["end"], "duration": r["duration"], "shot": r["index"],
+              "kind": str(r.get("transition_in") or "cut"),
+              "sheet": f"shots/shot_{r['index']:03d}.jpg", "first": f"shots/shot_{r['index']:03d}_first.jpg"} for r in S]
+    for u in U:
+        u["layers"] = S[u["shot"] - 1].get("layers")  # só em memória: o fallback de texto queimado sem OCR
+    return U
 
 
 def trechos(shots: list[dict], n: int) -> list[list[int]]:
@@ -230,8 +298,9 @@ def _sfx_list(b: dict) -> list[dict]:
     return out
 
 
-def extract_measured(b: dict, out: Path | None = None) -> dict:
-    """Extrai do breakdown.json tudo o que o rea-video já mediu de graça (câmera, luz, cor, som, edição, embalagem)."""
+def extract_measured(b: dict, out: Path | None = None, U: list[dict] | None = None) -> dict:
+    """Extrai do breakdown.json tudo o que o rea-video já mediu de graça (câmera, luz, cor, som, edição, embalagem).
+    `U` = as unidades (units()); sem ela, o texto queimado é conferido nos cortes do rea-video."""
     shots = b.get("shots") or []
     vc = b.get("video_context") or {}
     prov = b.get("provenance") or {}
@@ -243,7 +312,7 @@ def extract_measured(b: dict, out: Path | None = None) -> dict:
     glob = b.get("global_layers") or {}
 
     cues = _overlay_cues(b)
-    shots_with_overlay = [r["index"] for r in shots if _shot_has_frame_overlay(r, cues)]
+    shots_with_overlay = [r["index"] for r in (U or shots) if _shot_has_frame_overlay(r, cues)]
 
     # --- Contexto do arquivo ---
     transcoded = {
@@ -337,6 +406,8 @@ def extract_measured(b: dict, out: Path | None = None) -> dict:
     # --- Edição & ritmo ---
     ed = asp_top.get("editing") or {}
     trans_counts = Counter(
+        str(u["kind"]) for u in U if u["kind"] != "start"
+    ) if U else Counter(
         str(r.get("transition_in") or "cut")
         for r in shots
         if (r.get("transition_in") or "cut") != "start"
@@ -498,14 +569,19 @@ def extract_measured(b: dict, out: Path | None = None) -> dict:
     }
 
 
-def medidas(out: Path, n: int = 4) -> str:
+def medidas(out: Path, n: int = 4, as_json: bool = False) -> str:
     b = _load(out / "breakdown.json")
     S = b["shots"]
+    U = units(out, b)
     dur = S[-1]["end"]
-    m = extract_measured(b)
+    m = extract_measured(b, U=U)
     overlay_set = set(m["packaging"]["shots_with_overlay"])
 
-    L = [f"{len(S)} cortes · {dur:.1f} s · {len(S) / dur * 60:.1f} cortes/min · {dur / len(S):.1f} s por corte", ""]
+    L = [f"{len(U)} cortes · {dur:.1f} s · {len(U) / dur * 60:.1f} cortes/min · {dur / len(U):.1f} s por corte", ""]
+    if (out / "cortes.json").is_file():
+        nj = sum(1 for u in U if u["kind"] == "jump_inferred")
+        ns = sum(1 for u in U if u["kind"] == "split")
+        L[-1:] = [f"(rea-video: {len(S)} cortes · rea-virals achou {nj} jump cut(s) e dividiu {ns} vez(es) para caber num take)", ""]
 
     # Arquivo & recompressão
     if m["transcoded"]["yes"]:
@@ -521,28 +597,32 @@ def medidas(out: Path, n: int = 4) -> str:
     L.append("")
 
     # Tabela por corte
-    L.append(" n    início   dur  regime   pan/s  zoom/s  trans       mov        rosto  txt  plano")
-    for r in S:
+    L.append(" n    início   dur  regime   pan/s  zoom/s  trans              mov        rosto  txt  plano")
+    rows = []
+    for u in U:
+        r = S[u["shot"] - 1]
         f = r.get("features") or {}
         a = r.get("aspects") or {}
         size = (a.get("framing", {}).get("measured", {}) or {}).get("shot_size", "")
-        tr_code = str(r.get("transition_in") or "cut")
-        tr = TRANS_PT.get(tr_code, tr_code)
+        tr = TRANS_PT.get(u["kind"], u["kind"])
         mv_code = (a.get("camera", {}).get("measured", {}) or {}).get("move") or ""
         mv = MOVE_PT.get(mv_code, mv_code) or "-"
         rosto = "sim" if (f.get("face_presence") or 0) >= 0.4 else "-"
-        txt = "sim" if r["index"] in overlay_set else "-"
+        txt = "sim" if u["index"] in overlay_set else "-"
+        rows.append({"n": u["index"], "t0": u["start"], "t1": u["end"], "dur": u["duration"], "shot_rv": u["shot"],
+                     "kind": u["kind"], "regime": regime(r), "face": rosto == "sim", "overlay": txt == "sim",
+                     "look": u.get("look"), "look_t": u.get("look_t")})
         L.append(
-            f"{r['index']:>2} {r['start']:>8.2f} {r['duration']:>5.1f}  {regime(r):<8} "
+            f"{u['index']:>2} {u['start']:>8.2f} {u['duration']:>5.1f}  {regime(r):<8} "
             f"{f.get('pan_px_per_s') or 0:>6.1f} {f.get('zoom_per_s') or 0:>7.3f}  "
-            f"{tr:<11} {mv:<10} {rosto:<5}  {txt:<3}  {size}"
+            f"{tr:<18} {mv:<10} {rosto:<5}  {txt:<3}  {size}"
         )
     L.append("")
 
     # Regimes & planos
     for g in REGIMES:
-        sel = [r for r in S if regime(r) == g]
-        L.append(f"regime {g:<8} {len(sel):>2} cortes  {sum(r['duration'] for r in sel):5.1f} s  cortes {[r['index'] for r in sel]}")
+        sel = [u for u in U if regime(S[u["shot"] - 1]) == g]
+        L.append(f"regime {g:<8} {len(sel):>2} cortes  {sum(u['duration'] for u in sel):5.1f} s  cortes {[u['index'] for u in sel]}")
     sizes = (b.get("aspects", {}).get("framing", {}) or {}).get("shot_sizes") or {}
     if sizes:
         L.append("tamanho do plano: " + " · ".join(f"{k} {v:.0%}" for k, v in sorted(sizes.items(), key=lambda kv: -kv[1])))
@@ -714,20 +794,97 @@ def medidas(out: Path, n: int = 4) -> str:
 
     L.append("")
     L.append(f"trechos para {n} agentes (o 1º leva o hook):")
-    for i, t in enumerate(trechos(S, n)):
-        a, z = S[t[0] - 1], S[t[-1] - 1]
+    tre = trechos(U, n)
+    for i, t in enumerate(tre):
+        a, z = U[t[0] - 1], U[t[-1] - 1]
         L.append(f"  {chr(65 + i)}: cortes {t[0]}–{t[-1]}  ({a['start']:.2f}–{z['end']:.2f} s)")
+    if as_json:
+        (out / "medidas.json").write_text(json.dumps(
+            {"medido": m, "cortes": rows, "trechos": tre}, ensure_ascii=False, indent=1), encoding="utf-8")
     return "\n".join(L)
+
+
+def brief(out: Path, n: int = 4) -> Path:
+    """Grava <out>/decup/brief.md a partir de references/brief-modelo.md, com vídeo, cortes e falas preenchidos.
+    Ficam para o agente só {{UMA_FRASE_SOBRE_O_VIDEO}} e {{ELENCO…}}."""
+    b = _load(out / "breakdown.json")
+    U = units(out, b)
+    S = b["shots"]
+    src = b.get("source") or {}
+    c = _load(out / "cortes.json") if (out / "cortes.json").is_file() else {}
+    video = c.get("video") or src.get("path") or "<video>"
+    overlay_set = set(extract_measured(b, U=U)["packaging"]["shots_with_overlay"])
+    cortes_txt = []
+    for u in U:
+        r = S[u["shot"] - 1]
+        bits = [TRANS_PT.get(u["kind"], u["kind"]), regime(r)]
+        if u["index"] in overlay_set:
+            bits.append("texto no 1º/último quadro")
+        cortes_txt.append(f"- corte {u['index']}: {u['start']:.2f}–{u['end']:.2f} s ({u['duration']:.2f} s) · " + " · ".join(bits)
+                          + (f" · quadros: `{out / u['sheet']}`" if u.get("sheet") else ""))
+    tre = trechos(U, n)
+    cortes_txt.append("")
+    cortes_txt.append("Trechos: " + " · ".join(f"{chr(65 + i)} = cortes {t[0]}–{t[-1]}" for i, t in enumerate(tre)))
+    words = whisper_words(out)
+    falas_txt = [f"- corte {u['index']} ({ws[0]['t']:.2f} s): " + " ".join(w["word"] for w in ws)
+                 for u in U if (ws := unit_words(u, words))] or ["- (sem transcript.json: transcreva pelo Whisper)"]
+    if (out / "packaging" / "subtitles.srt").is_file():
+        falas_txt.append(f"\nLegenda queimada lida pelo OCR (tempo bom, texto às vezes colado): `{out / 'packaging' / 'subtitles.srt'}`")
+    fill = {
+        "{{VIDEO}}": str(video),
+        "{{DURACAO}}": f"{S[-1]['end']:.2f}",
+        "{{LARGURA}}": str(src.get("width") or "?"),
+        "{{ALTURA}}": str(src.get("height") or "?"),
+        "{{FPS}}": f"{src.get('fps') or '?'}",
+        "{{OUT}}": str(out),
+        "{{LISTA_DE_CORTES}}": "\n".join(cortes_txt),
+        "{{FALAS: \"tempo texto\" em ordem}}": "\n".join(falas_txt),
+    }
+    text = (TEMPLATE.parent.parent / "references" / "brief-modelo.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+    for k, v in fill.items():
+        text = text.replace(k, v)
+    dest = out / "decup" / "brief.md"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text.lstrip(), encoding="utf-8")
+    return dest
+
+
+def takes(U: list[dict], words: list[dict], shots: list[dict]) -> dict:
+    """Um take por unidade, pronto para gerar com o avatar do dono: fala (a da decupagem, corrigida pelo agente; sem
+    ela, a do Whisper), quanto tempo o Omni precisa para dizê-la, o quadro de referência do Look e os prompts."""
+    by_n = {s["shot"]: s for s in shots}
+    out = []
+    for u in U:
+        s = by_n.get(u["index"], {})
+        if s.get("falas") is not None:  # a decupagem conferiu a boca: lista vazia = ninguém fala (o Whisper às vezes inventa)
+            fala = " ".join(str(f.get("fala") or "").strip() for f in s["falas"]).strip()
+        else:
+            fala = " ".join(w["word"] for w in unit_words(u, words))
+        n_words = len(fala.split())
+        need = IDLE_S + n_words / WORDS_PER_S if n_words else u["duration"]
+        sec = max(TAKE_MIN_S, math.ceil(need - 0.05))
+        out.append({
+            "n": u["index"], "t0": u["start"], "t1": u["end"], "dur": u["duration"], "kind": u["kind"],
+            "fala": fala, "palavras": n_words, "precisa_s": round(need, 1), "gerar_s": min(sec, TAKE_MAX_S),
+            "cabe": sec <= TAKE_MAX_S,
+            "fala_rapida": bool(n_words and n_words / u["duration"] > WORDS_PER_S),
+            "look": u.get("look") or u.get("first"), "look_t": u.get("look_t"), "look_texto": u.get("look_text"),
+            "gerar": s.get("gerar"), "prompt_blueprint_en": s.get("prompt_blueprint_en"), "prompt_en": s.get("prompt_en"),
+        })
+    roteiro = "\n---\n".join(t["fala"] for t in out if t["fala"])
+    return {"takes": out, "roteiro_flow": roteiro, "palavras_por_s": WORDS_PER_S, "sem_fala_s": IDLE_S,
+            "take_s": [TAKE_MIN_S, TAKE_MAX_S]}
 
 
 def build(out: Path) -> Path:
     base = _load(out / "decup" / "base.json")
     b = _load(out / "breakdown.json")
+    U = units(out, b)
     shots = []
     for f in sorted((out / "decup").glob("[A-Z].json")):
         shots += _load(f)
     shots.sort(key=lambda s: s["shot"])
-    want = list(range(1, len(b["shots"]) + 1))
+    want = list(range(1, len(U) + 1))
     got = [s["shot"] for s in shots]
     if got != want:
         dup = sorted({x for x in got if got.count(x) > 1})
@@ -739,30 +896,34 @@ def build(out: Path) -> Path:
     if ids != set(REGIMES):
         sys.exit(f"base.json: camera.regimes precisa dos ids {REGIMES}, tem {sorted(ids)}")
 
-    medido = extract_measured(b, out=out)
+    medido = extract_measured(b, out=out, U=U)
     overlay_set = set(medido["packaging"]["shots_with_overlay"])
     sfx_all = medido["audio"]["sfx_anchored"]
 
-    for s, r in zip(shots, b["shots"]):
+    for s, u in zip(shots, U):
+        r = b["shots"][u["shot"] - 1]
         f = r.get("features") or {}
         a = r.get("aspects") or {}
-        tr_code = str(r.get("transition_in") or "cut")
         mv_code = (a.get("camera", {}).get("measured", {}) or {}).get("move")
-        t0, t1 = float(r.get("start") or 0), float(r.get("end") or 0)
+        t0, t1 = float(u["start"]), float(u["end"])
         shot_sfx = [e for e in sfx_all if t0 - 0.12 <= e["t"] <= t1 + 0.12][:4]
         s["med"] = {
             "regime": regime(r),
             "pan": round(f.get("pan_px_per_s") or 0, 1),
             "zoom": round(f.get("zoom_per_s") or 0, 3),
-            "trans": tr_code,
-            "trans_pt": TRANS_PT.get(tr_code, tr_code),
+            "trans": u["kind"],
+            "trans_pt": TRANS_PT.get(u["kind"], u["kind"]),
             "move": MOVE_PT.get(mv_code, mv_code) if mv_code else None,
             "face": bool((f.get("face_presence") or 0) >= 0.4),
-            "overlay": r["index"] in overlay_set,
+            "overlay": u["index"] in overlay_set,
             "sfx": shot_sfx,
         }
+    tk = takes(U, whisper_words(out), shots)
+    (out / "takes.json").write_text(json.dumps(tk, ensure_ascii=False, indent=1), encoding="utf-8")
     base["medido"] = medido
     base["shots"] = shots
+    base["frames"] = {str(u["index"]): {k: u.get(k) for k in ("sheet", "first", "look")} for u in U}
+    base["takes"] = tk
     data = json.dumps(base, ensure_ascii=False).replace("</", "<\\/")  # texto nunca fecha o <script>
     dest = out / "relatorio.html"
     dest.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data), encoding="utf-8")
@@ -771,11 +932,13 @@ def build(out: Path) -> Path:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) < 2 or args[0] not in ("medidas", "relatorio"):
+    if len(args) < 2 or args[0] not in ("medidas", "brief", "relatorio"):
         sys.exit(__doc__)
     out = Path(args[1]).expanduser().resolve()
+    n = int(args[args.index("--trechos") + 1]) if "--trechos" in args else 4
     if args[0] == "medidas":
-        n = int(args[args.index("--trechos") + 1]) if "--trechos" in args else 4
-        print(medidas(out, n))
+        print(medidas(out, n, as_json="--json" in args))
+    elif args[0] == "brief":
+        print(brief(out, n))
     else:
         print(build(out))

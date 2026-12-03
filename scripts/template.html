@@ -73,6 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
 th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
 th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 td.t{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+td a{color:var(--accent);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .card2{display:grid;grid-template-columns:96px 1fr;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px}
 .card2 img{width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:6px}
@@ -94,8 +95,11 @@ td.t{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 const A = /*DATA*/null;
 const $ = s => document.querySelector(s);
 const N3 = n => String(n).padStart(3,"0");
-const img = n => `shots/shot_${N3(n)}_first.jpg`;
-const sheet = n => `shots/shot_${N3(n)}.jpg`;
+const F = A.frames || {};  // quadros de cada unidade (cortes.py): sheet = 4 quadros, look = o melhor para o Look
+const img = n => F[n]?.look || F[n]?.first || `shots/shot_${N3(n)}_first.jpg`;
+const sheet = n => F[n]?.sheet || `shots/shot_${N3(n)}.jpg`;
+const T = A.takes || {takes:[]};
+const take = n => T.takes.find(t => t.n === n);
 const f1 = x => Number(x).toFixed(1).replace(".",",")+" s";
 const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const swatch = hex => (typeof hex === "string" && /^#[0-9a-f]{3,8}$/i.test(hex)) ? `<span class="swatch" style="background:${esc(hex)}"></span><code>${esc(hex)}</code>` : "";
@@ -128,6 +132,11 @@ function clip(s){
   if (s.med?.trans && s.med.trans !== "cut" && s.med.trans !== "start") badges.push(`<span>Transição: ${esc(s.med.trans_pt||s.med.trans)}</span>`);
   if (s.sfx || (s.med?.sfx||[]).length) badges.push(`<span>SFX: ${esc(s.sfx || (s.med.sfx||[]).map(e=>e.type).join(", "))}</span>`);
   if (s.med?.overlay) badges.push(`<span class="ov-warn" title="Há texto/legenda queimada no 1º ou último quadro: limpe antes de usar como referência no Flow">Texto no quadro</span>`);
+  const tk = take(s.shot);
+  if (tk) badges.push(`<span>Take ${tk.gerar_s} s · ${tk.palavras} palavras</span>`);
+  if (tk && !tk.cabe) badges.push(`<span class="ov-warn" title="Precisa de ${f1(tk.precisa_s)} para a fala: divida a fala em 2 takes">Não cabe em ${T.take_s[1]} s</span>`);
+  if (F[s.shot]?.look) badges.push(`<a href="${F[s.shot].look}" target="_blank" title="O quadro mais nítido e de frente deste corte: a foto 2 do Look">Quadro do Look</a>`);
+  const bp = s.prompt_blueprint_en;
   return `<div class="clip" id="c${s.shot}">
     <div><img class="sheet" src="${sheet(s.shot)}" loading="lazy"></div>
     <div>
@@ -138,7 +147,8 @@ function clip(s){
       ${many?`<ul class="mom">${mom}</ul>`:`<div class="acao">${esc(s.acao)}</div>`}
       ${falas?`<div class="falas">${falas}</div>`:""}
       <details class="more"><summary>Ação inteira, câmera, expressão</summary><dl class="kv">${kv}</dl></details>
-      ${P(s.prompt_en)}
+      ${bp ? `<div class="note">Com o seu avatar (cole no Flow com o Look aprovado):</div>${P(bp)}
+      <details class="more"><summary>Prompt do vídeo original (descreve a pessoa dele)</summary>${P(s.prompt_en)}</details>` : P(s.prompt_en)}
     </div>
   </div>`;
 }
@@ -157,6 +167,30 @@ S.push({id:"resumo",nav:"Resumo",html:`
   <div class="tl">${A.parts.map(p=>`<a href="#${p.id}" title="${p.name}" style="flex:${p.t[1]-p.t[0]};background:${color(p.g)}">${p.t[1]-p.t[0]>6?p.name:""}</a>`).join("")}</div>
   <div class="tlscale"><span>0 s</span><span>${["hook","body","fecho"].filter(g=>span(g)).map(g=>`${groupName[g]} ${spanTxt(g)}`).join(" · ")}</span><span>${f1(A.parts.at(-1).t[1])}</span></div>
   <div class="strip">${A.shots.map(s=>{const p=partOf(s.shot);return `<figure><a href="#c${s.shot}"><img src="${img(s.shot)}" style="border-color:${color(p.g)}" loading="lazy"></a><figcaption>${f1(s.t0)}</figcaption></figure>`}).join("")}</div>`});
+
+if (T.takes.length) {
+  const warnOf = t => [!t.cabe ? `não cabe em ${T.take_s[1]} s` : "", t.kind === "split" ? "divisão (não é corte)" : ""].filter(Boolean).join(" · ");
+  const spoken = T.takes.filter(t => t.palavras);
+  const nW = spoken.reduce((a, t) => a + t.palavras, 0), dW = spoken.reduce((a, t) => a + t.dur, 0);
+  const pace = dW ? `<p class="note">O original fala ${nW} palavras em ${f1(dW)} (${(nW / dW).toFixed(1).replace(".", ",")} palavras/s). O Omni diz ${T.palavras_por_s}/s: juntado, sem os silêncios, a fala fica com cerca de ${f1(nW / T.palavras_por_s)}.</p>` : "";
+  const moves = A.shots.map(s => s.movimento_en || "").filter(Boolean);
+  S.push({id:"avatar",nav:"Gerar com o seu avatar",html:`
+  <h2>Gerar com o seu avatar</h2>
+  <p class="sub">${T.takes.length} takes, um por corte. Os prompts não descrevem a pessoa do vídeo: quem aparece é o Look do seu avatar. Tudo isto também está em <code>takes.json</code>, ao lado deste relatório.</p>
+  <ol>
+    <li><b>Look:</b> no Flow, Looks em massa. Blueprint = a foto do seu avatar; foto = o quadro do cenário abaixo (o Look ignora o texto queimado do quadro). Aprove um Look por cenário.</li>
+    <li><b>Takes:</b> Roteiro em Âncora com o Look aprovado: cole o roteiro abaixo (um take por fala, separados por <code>---</code>) e os movimentos no campo Movimentos. Ou take a take: o prompt "Com o seu avatar" de cada corte, com o Look no 1º quadro.</li>
+    <li><b>Juntar:</b> no Palco, Juntar com o corte de silêncio. As emendas entre os takes viram os jump cuts do original.</li>
+  </ol>
+  <h3>Quadros para o Look</h3>
+  <div class="grid">${A.scenes.map(sc=>`<div class="card2"><a href="${img(sc.shot)}" target="_blank"><img src="${img(sc.shot)}" loading="lazy"></a><div><h4>${esc(sc.name)}</h4><p class="note">corte ${sc.shot} · ${esc(sc.parts)}</p><p>${esc(sc.look)}</p></div></div>`).join("")}</div>
+  <h3>Takes</h3>${pace}
+  <table><tr><th>Corte</th><th>Quadro</th><th>No original</th><th>Fala</th><th>Take</th><th>Aviso</th></tr>
+  ${T.takes.map(t=>`<tr><td><a href="#c${t.n}">${t.n}</a></td><td><img src="${img(t.n)}" loading="lazy" style="height:72px;aspect-ratio:9/16;object-fit:cover;border-radius:4px"></td><td class="t">${f1(t.t0)} · ${f1(t.dur)}</td><td>${esc(t.fala)||'<span class="note">sem fala</span>'}</td><td class="t">${t.gerar_s} s · ${t.palavras} pal.</td><td class="note">${warnOf(t)}</td></tr>`).join("")}</table>
+  <h3>Roteiro para colar no Flow</h3>
+  ${P(T.roteiro_flow)}
+  ${moves.length ? `<h3>Movimentos (campo Movimentos da Direção; o Flow espalha em ordem pelos takes)</h3>${P(moves.join("\n"))}` : ""}`});
+}
 
 const rcount = Object.fromEntries(A.camera.regimes.map(r=>[r.id,A.shots.filter(s=>s.med.regime===r.id)]));
 const lg = M.light_grade || {};
@@ -203,7 +237,7 @@ S.push({id:"enredo",nav:"Enredo e molde",html:`
 
 for (const [g, id, title, sub] of [
   ["hook","hook",`Hook, corte a corte (${spanTxt("hook")})`,"Gere cada corte com 4 s e use só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
-  ["body","corpo",`Corpo, corte a corte (${spanTxt("body")})`,"Regra para todos: <b>uma fala por clipe, até 8 palavras</b> (no Omni 1.2, 2,4 palavras/s cabem em 4 s)."],
+  ["body","corpo",`Corpo, corte a corte (${spanTxt("body")})`,`Cada corte é um take do Omni 1.2: ${T.palavras_por_s||3} palavras/s + ${f1(T.sem_fala_s||1.7)} sem fala, até ${T.take_s?.[1]||10} s (${Math.floor(((T.take_s?.[1]||10)-(T.sem_fala_s||1.7))*(T.palavras_por_s||3))} palavras).`],
   ["fecho","fecho",`Fecho, corte a corte (${spanTxt("fecho")})`,"O que fecha o vídeo e puxa o próximo."]]) {
   if (!span(g)) continue;
   S.push({id, nav:`Corte a corte: ${groupName[g]}`, html:`<h2><span class="tag ${g}">${groupName[g]}</span> ${title}</h2><p class="sub">${sub}</p>

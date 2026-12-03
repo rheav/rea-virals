@@ -16,7 +16,7 @@ Texto em pt-BR; prompts (`prompt`, `look`, `bible`, `camblock`) em inglês.
 | `molde` | O molde inteiro em uma frase, com `<b>` nas peças que fazem funcionar (opcional) |
 | `camera` | Visual e câmera (ver abaixo) |
 | `bible` | Bíblia visual em inglês: o que entra igual em todo prompt (lugar, paleta, luz, elenco, 9:16, sem texto) |
-| `scenes` | Cenários: `name`, `shot` (corte de exemplo), `parts`, `look` (pt), `prompt` (en) |
+| `scenes` | Cenários: `name`, `shot` (corte de exemplo: o quadro dele vira a foto do Look, escolha um de frente e nítido), `parts`, `look` (pt), `prompt` (en) |
 | `cast` | Personagens: `name`, `shot`, `role` (pt), `look` (en, para gerar a imagem de referência) |
 | `tools` | Linhas `[o quê, ferramenta, modo, prateleira do Studio]` |
 | `tools_note` | O que não foi testado nas ferramentas (opcional) |
@@ -48,8 +48,10 @@ Texto em pt-BR; prompts (`prompt`, `look`, `bible`, `camblock`) em inglês.
 - **Recompressão (`transcoded`)**: se `build.py medidas` acusar recompressão de plataforma, não use `noise_sigma` baixo
   como prova de IA.
 - **Referências com texto queimado (`overlays_in_frames`)**: ao gerar no Flow (Quadros/Ingredientes), nunca use um
-  `shot_NNN_first.jpg` com legenda/título queimado sem limpar antes — o modelo copia o texto borrado. O relatório já
-  marca automaticamente esses cortes.
+  quadro com legenda/título queimado sem limpar antes — o modelo copia o texto borrado. O relatório já marca esses
+  cortes. O Looks em massa é a exceção: o prompt do Look manda ignorar o texto da foto 2.
+- **Cortes = unidades do `cortes.py`** quando existe `cortes.json`: os números de corte de `parts`, `scenes` e `cast`
+  são os da lista de `build.py medidas`, não os do rea-video.
 - **Âncoras na fala (`packaging.anchors`)**: textos de destaque e stickers entram vinculados a frases da fala; ao adaptar
   o molde para outra copy no Studio, mantenha o elemento na frase equivalente, não no segundo original.
 
@@ -61,15 +63,18 @@ Regimes, pelo que o build mede:
 
 ## O que o dono usa para gerar (medido no app ugc-factory, nov/2026)
 
-- **Flow** (Google): vídeo Omni 1.2 Flash (3–15 s, ~2,4 palavras faladas por segundo) e Veo 3.1 Lite (8 s); imagem
-  Nano Banana. Modo **Ingredientes** = imagens de referência + Personagem / voz fixa (voz só funciona aqui).
-  Modo **Quadros** = 1º (e último) quadro; não aceita voz. Pedidos com lingerie ou nudez são recusados com
-  frequência (~3 de 5 nos testes) — avise o risco no corte.
+- **Flow** (Google): vídeo Omni 1.2 Flash (3–15 s; em Âncora até 10 s; 3 palavras/s + 1,7 s sem fala por take) e
+  Veo 3.1 Lite (8 s); imagem Nano Banana. Modo **Ingredientes** = imagens de referência + Personagem / voz fixa (voz
+  só funciona aqui). Modo **Quadros** = 1º (e último) quadro; não aceita voz. **Looks em massa** = o avatar do dono
+  (blueprint) vestido e no cenário de uma foto. **Roteiro** em Âncora = uma fala por take (`---`), o Look como
+  âncora, e o Juntar corta o silêncio. Pedidos com lingerie ou nudez são recusados com frequência (~3 de 5 nos
+  testes) — avise o risco no corte.
 - **HeyGen** Avatar IV: uma pessoa falando para a câmera, câmera parada. Ideal para confessionário, depoimento,
   talking head. O look pode ser gerado no Flow já no cenário.
 - **SnapGen**: Omni 1.2 e Muse, com modo Roteiro (cenas encadeadas ou com âncora).
 - **Studio** (montagem): prateleiras **Hook pré-corpo** (Flow/SnapGen) e **Corpo** (HeyGen); legenda palavra a
   palavra, nomes, títulos, música.
 
-Regra de bolso para `gerar`: 1 pessoa falando para a lente, câmera parada → HeyGen. 2+ pessoas, ação, reação,
-plano aberto → Flow Ingredientes. Logo/vinheta/plano sem gente → imagem no Flow + Omni em Quadros.
+Regra de bolso para `gerar`: 1 pessoa falando para a lente, câmera parada → Flow Roteiro em Âncora (com o Look) ou
+HeyGen. 2+ pessoas, ação, reação, plano aberto → Flow Ingredientes. Logo/vinheta/plano sem gente → imagem no Flow +
+Omni em Quadros.

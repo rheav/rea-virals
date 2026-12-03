@@ -1,7 +1,8 @@
 # Modelo do brief dos agentes de decupagem
 
-Copie para `<out>/decup/brief.md` e troque tudo que está entre `{{ }}`. Os agentes leem só este arquivo:
-tudo o que eles precisam saber tem de estar aqui.
+`python3 scripts/build.py brief <out>` grava `<out>/decup/brief.md` com vídeo, cortes e falas preenchidos. Troque à
+mão o que sobrar entre `{{ }}` (a frase sobre o vídeo e o elenco). Os agentes leem só este arquivo: tudo o que eles
+precisam saber tem de estar aqui.
 
 ---
 
@@ -25,21 +26,26 @@ rea-video tiles {{VIDEO}} --start <s> --end <e> --every 0.2 -o {{OUT}}/decup/<id
 ```
 Gera `<id>_shotNN_1.jpg`, `_2.jpg`… (6 quadros por imagem, com o tempo no canto). Leia todas com o Read.
 `--every 0.2` em cada corte; onde houver gesto rápido, refaça o trecho com `--every 0.1`.
-Os quadros inteiros de cada corte também estão em `{{OUT}}/shots/` (`shot_NNN.jpg` = 4 quadros do corte).
+Os 4 quadros de cada corte estão no caminho indicado na lista de cortes (`quadros:`).
 Não edite nada fora de `{{OUT}}/decup/`. Não abra navegador. Não gere nada pago.
 
-## Cortes (início do corte N; o fim é o início do N+1; fim do vídeo {{DURACAO}})
+## Cortes (início e fim de cada um; fim do vídeo {{DURACAO}})
+"jump cut (achado)" = salto que o rea-virals achou dentro de uma tomada contínua (a pessoa pula de posição). Confira
+nos quadros em volta do tempo; se não houver salto nenhum, diga em `corrige`. "divisão (take)" = não há corte ali: a
+tomada foi dividida para caber num vídeo do Flow (até 10 s), na pausa ou fim de frase mais perto.
 {{LISTA_DE_CORTES}}
 
 ## Elenco (nomes do vídeo)
 {{ELENCO: nome, aparência, papel. Personagens sem nome: descreva pela aparência. Cenários fixos (ex.: confessionário).}}
 
-## Falas (Whisper + legenda queimada; o tempo da legenda na tela é o mais confiável)
+## Falas (Whisper, com o tempo de cada palavra; a legenda queimada confirma o texto)
 {{FALAS: "tempo texto" em ordem}}
 Quem fala cada linha: confirme pela boca que se mexe. Se não der para saber, diga.
+O Whisper erra palavras (nomes, gírias, números). Em `falas`, escreva o texto CERTO de cada corte, conferindo com a
+legenda queimada: é dele que sai o roteiro para gerar.
 
 ## Saída
-Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em pt-BR (só `prompt_en` em inglês):
+Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em pt-BR (só os prompts em inglês):
 ```json
 {
   "shot": 2, "t0": 0.77, "t1": 2.50,
@@ -57,13 +63,23 @@ Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em p
   "ligacao": "como emenda com o corte anterior/seguinte (corte seco, jump cut, fusão, ação contínua, contraplano, reação a…)",
   "gerar": "Flow Ingredientes (quais personagens) / Flow Quadros / HeyGen / só texto",
   "prompt_en": "Prompt em inglês para gerar ESTE corte: ação completa em ordem, câmera, lente, expressão, fala entre aspas com quem diz. Sem texto na tela.",
+  "prompt_blueprint_en": "O mesmo corte para o AVATAR DO DONO (regras abaixo).",
+  "movimento_en": "Uma linha em inglês com o gesto principal do corte, para o campo Movimentos do Roteiro (ex.: 'points at the camera with the free hand on \"you\", then lowers it'). Vazio se ela só fala parada.",
   "corrige": "o que as notas acima (elenco/falas/SFX) erram neste corte, se algo"
 }
 ```
+- `prompt_blueprint_en` é o que o dono cola no Flow para refazer o corte com o avatar dele: a imagem de referência
+  (o Look) já traz a pessoa, a roupa e o cenário. Então: NUNCA descreva a protagonista (rosto, cabelo, etnia, idade,
+  corpo, roupa, nome); chame-a de "the person from the reference image". Descreva só o que muda no tempo: ação em
+  ordem com tempos relativos ("at 0.5s…"), gestos, olhar, expressão, câmera, lente, ritmo da fala. Objetos e cenário
+  só quando a ação usa (o pote, o arroz). Sem texto na tela, sem legenda. A ÚLTIMA linha é a fala, exatamente assim:
+  `SPOKEN DIALOGUE (English, lip-synced, speaking directly to the camera): "<a fala certa do corte>"`
+  ou, sem fala, `NO DIALOGUE: nobody speaks in this clip.` Outras pessoas no corte: descreva-as normalmente.
 - `momentos`: um item por gesto ou mudança, com o segundo. É o que o relatório mostra primeiro.
 - `quem` nas falas: só o nome (detalhes da prova vão em `corrige`).
 - `texto_na_tela` e `sfx`: aproveite as pistas de `medidas` (embalagem e candidatos de SFX), confirmando pela imagem/fala. Se houver texto queimado no 1º quadro e o corte sugerir Flow Quadros/referência, sinalize para limpar o texto antes.
-- Uma pessoa sozinha falando para a câmera, câmera parada → `gerar` = HeyGen. Duas ou mais pessoas, ou ação → Flow.
+- Uma pessoa sozinha falando para a câmera, câmera parada → `gerar` = "Flow Âncora (avatar)" ou HeyGen. Duas ou
+  mais pessoas, ou ação com objetos → Flow Ingredientes / Quadros.
 
 Na resposta final, só: caminho do JSON + lista curta do que você achou que muda o sentido de algum corte
 (gestos, quem fala, erros nas notas). Não cole o JSON na resposta.

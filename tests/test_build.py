@@ -204,6 +204,63 @@ def main():
         assert "4 cortes" in min_med
         min_html = build.build(out).read_text()
         assert "/*DATA*/null" not in min_html
+
+        # Whisper com DTW: pontuação gruda na palavra; sem DTW (-1) o tempo é o início do token
+        (out / "breakdown.json").write_text(json.dumps(breakdown))
+        tok = lambda text, a, z, dtw: {"text": text, "offsets": {"from": a, "to": z}, "t_dtw": dtw}  # noqa: E731
+        (out / "transcript.json").write_text(json.dumps({"transcription": [{"tokens": [
+            tok("[_BEG_]", 0, 0, -1), tok(" Oi", 300, 600, 45), tok(",", 600, 610, 60),
+            tok(" tudo", 2100, 2400, -1), tok(" bem", 2400, 2700, 255), tok("?", 2700, 2710, 270),
+            tok(" olha", 3100, 3400, 310)]}]}))
+        W = build.whisper_words(out)
+        assert [w["word"] for w in W] == ["Oi,", "tudo", "bem?", "olha"], W
+        assert W[0]["t"] == 0.45 and W[1]["t"] == 2.1
+
+        # Unidades do cortes.py: o corte 2 do rea-video tem um jump cut achado em 3,0 s → 5 unidades
+        def unit(i, a, z, shot_n, kind):
+            n = f"cortes/c{i:03d}"
+            return {"index": i, "start": a, "end": z, "duration": z - a, "shot": shot_n, "kind": kind,
+                    "sheet": n + ".jpg", "first": n + "_first.jpg", "look": n + "_look.jpg", "look_t": a + 0.3}
+        U = [unit(1, 0, 2, 1, "start"), unit(2, 2, 3, 2, "jump"), unit(3, 3, 4, 2, "jump_inferred"),
+             unit(4, 4, 6, 3, "dissolve"), unit(5, 6, 8, 4, "cut")]
+        (out / "cortes.json").write_text(json.dumps({"version": 1, "shots": 4, "duration": 8.0, "units": U}))
+        med = build.medidas(out, 2, as_json=True)
+        assert med.startswith("5 cortes") and "jump cut (achado)" in med and "achou 1 jump cut(s)" in med
+        assert len(json.loads((out / "medidas.json").read_text())["cortes"]) == 5
+
+        brief = build.brief(out, 2).read_text()
+        assert "{{VIDEO}}" not in brief and "{{LISTA_DE_CORTES}}" not in brief and "{{ELENCO" in brief
+        assert "- corte 3: 3.00–4.00 s (1.00 s) · jump cut (achado)" in brief
+        assert "- corte 2 (2.10 s): tudo bem?" in brief and "- corte 3 (3.10 s): olha" in brief
+
+        dec5 = [dict(decup[min(i, 3)], shot=i + 1, t0=U[i]["start"], t1=U[i]["end"]) for i in range(5)]
+        dec5[1] = {k: v for k, v in dec5[1].items() if k != "falas"}  # sem `falas`: o take usa o Whisper
+        dec5[4] = dict(dec5[4], falas=[])  # `falas` vazia: a decupagem viu que ninguém fala
+        dec5[2] = dict(dec5[2], falas=[{"t": 3.1, "quem": "Ana", "fala": "Olha só"}], prompt_blueprint_en="bp",
+                       movimento_en="points at the camera")
+        (out / "decup" / "A.json").write_text(json.dumps(dec5[:3]))
+        (out / "decup" / "B.json").write_text(json.dumps(dec5[3:]))
+        base["parts"][1]["shots"] = [2, 3, 4, 5]
+        (out / "decup" / "base.json").write_text(json.dumps(base))
+        html = build.build(out).read_text()
+        tk = json.loads((out / "takes.json").read_text())
+        assert [t["fala"] for t in tk["takes"]] == ["Oi", "tudo bem?", "Olha só", "Oi", ""]
+        assert tk["roteiro_flow"].startswith("Oi\n---\ntudo bem?\n---\nOlha só")
+        assert tk["takes"][0]["gerar_s"] == 3 and tk["takes"][0]["cabe"]
+        assert '"cortes/c003_look.jpg"' in html and '"jump cut (achado)"' in html and '"movimento_en"' in html
+        script = re.search(r"<script>(.*)</script>", html, re.S).group(1)
+        if shutil.which("node"):
+            js = out / "r5.js"
+            js.write_text(script)
+            subprocess.run(["node", "--check", str(js)], check=True)
+
+        # cortes.json de outra rodada do rea-video é recusado
+        (out / "cortes.json").write_text(json.dumps({"version": 1, "shots": 3, "duration": 8.0, "units": U}))
+        try:
+            build.medidas(out, 2)
+            raise AssertionError("aceitou cortes.json de outra rodada")
+        except SystemExit as e:
+            assert "outra rodada" in str(e)
     print("ok")
 
 
