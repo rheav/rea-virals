@@ -9,8 +9,9 @@ O dono quer refazer o tipo de vídeo, não só entender. O relatório responde, 
 (do primeiro ao último quadro, com o segundo de cada gesto), quem fala o quê, como a câmera se mexe, e o
 prompt para gerar aquele corte com o AVATAR DO DONO (blueprint): a pessoa do vídeo não aparece no prompt, quem
 aparece é o Look. Por cima: o enredo em partes (hook, corpo, fecho) com um molde para trocar o tema, o visual
-geral (câmera, luz, cor) para filmar igual, e a seção "Gerar com o seu avatar" (quadros para o Look, um take por
-corte, roteiro para colar no Flow), também gravada em `takes.json`.
+geral (câmera, luz, cor) para filmar igual. O relatório abre com "Gerar", em 4 passos: Looks (os quadros e o prompt
+do quadro), hook quadro a quadro (quando há `hook/hook.json`), corpo (roteiro e movimentos para colar no Flow, também
+em `takes.json`) e Juntar e Studio; o resto fica fechado em "Detalhes técnicos".
 
 Tudo em pt-BR. Só os prompts ficam em inglês.
 

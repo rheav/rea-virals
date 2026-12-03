@@ -269,6 +269,8 @@ def main():
             hj = json.loads(build.hook(out, 3.0).read_text())
             assert [x["n"] for x in hj["cortes"]] == [1, 2] and hj["ate"] == 3.0 and "image 1" in hj["prompt_quadro"]
             assert hj["cortes"][0]["quadro"].endswith("cortes/c001_first.jpg") and hj["cortes"][1]["prompt"] == "bp 2"
+            rel = (out / "relatorio.html").read_text()  # o hook refaz o relatório: o passo 2 aponta o quadro ao lado dele
+            assert '"quadro": "cortes/c001_first.jpg"' in rel and '"prompt_quadro": "Recreate image 2' in rel
             hj = json.loads(build.hook(out, 8.0).read_text())  # os 5 cortes: 4 com fala, o 5º sem
             takes5 = []
             for i in range(5):

@@ -11,30 +11,32 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725;--warn:#fbbf24;--warn-bg:#3b2912}}
 :root[data-theme="dark"]{--bg:#161413;--card:#201e1c;--fg:#f3f1ee;--muted:#a39b94;--line:#35312e;--soft:#2a2725;--warn:#fbbf24;--warn-bg:#3b2912}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
-.wrap{display:grid;grid-template-columns:210px 1fr;gap:28px;max-width:1360px;margin:0 auto;padding:28px 24px 80px}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+b,strong{font-weight:500}
+svg.i{width:16px;height:16px;flex:none;vertical-align:-3px}
+.wrap{display:grid;grid-template-columns:210px 1fr;gap:32px;max-width:1360px;margin:0 auto;padding:28px 24px 80px}
 nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}
 nav a{display:block;padding:5px 10px;border-radius:7px;color:var(--muted);text-decoration:none}
 nav a:hover{background:var(--soft);color:var(--fg)}
 nav .grp{margin:14px 0 4px 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
 main{min-width:0}
-h1{font-size:30px;margin:0 0 4px;letter-spacing:-.01em}
-h2{font-size:21px;margin:0 0 4px}
-h3{font-size:17px;margin:26px 0 6px}
-h4{margin:0 0 4px;font-size:15px}
+h1{font-size:28px;font-weight:500;margin:0 0 6px;letter-spacing:-.015em}
+h2{font-size:20px;font-weight:500;margin:0 0 6px;display:flex;align-items:center;gap:12px;letter-spacing:-.01em}
+h3{font-size:15px;font-weight:500;margin:24px 0 8px}
+h4{margin:0 0 4px;font-size:15px;font-weight:500}
 .sub{color:var(--muted);margin:0 0 14px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0 0 18px;scroll-margin-top:20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px;margin:0 0 18px;scroll-margin-top:20px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .pill{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px}
-.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:5px;padding:2px 7px;vertical-align:2px}
+.tag{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:5px;padding:2px 7px;vertical-align:2px}
 .tag.hook{background:var(--hook)}.tag.body{background:var(--body)}.tag.fecho{background:var(--fecho)}
 .note{font-size:13px;color:var(--muted)}
 .inferido{border-left:3px solid var(--line);padding-left:10px;font-size:13px;color:var(--muted)}
 .warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0}
 .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:4px}
 .tl{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 4px}
-.tl a{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
+.tl a{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
 .tl a:last-child{border-right:0}
 .tlscale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
 .strip{display:flex;gap:3px;overflow-x:auto;padding:10px 0 4px}
@@ -66,14 +68,60 @@ details.more summary{cursor:pointer;color:var(--muted)}
 .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:14px;margin:6px 0}
 .kv dt{color:var(--muted)}.kv dd{margin:0}
 .corrige{font-size:13px;color:var(--accent);margin:4px 0}
-.prompt{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 76px 10px 12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0}
-.prompt button{position:absolute;top:6px;right:6px;font:600 11px -apple-system,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:3px 8px;cursor:pointer}
+.prompt{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 112px 12px 14px;font:400 13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0}
+.prompt>span{display:block;max-height:240px;overflow:auto}
+.prompt.short>span{max-height:4.65em;overflow:hidden}
+.prompt button{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:6px;font:500 13px -apple-system,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
 .prompt button:hover{border-color:var(--accent);color:var(--accent)}
+.prompt button.done{border-color:var(--body);color:var(--body)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
 th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
-th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+th{font-size:12px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
 td.t{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
-td a{color:var(--accent);font-weight:600}
+td a{color:var(--accent);font-weight:500}
+/* Gerar: os 4 passos */
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.out div{background:var(--soft);border-radius:10px;padding:12px 14px}
+.out b{display:block;font-size:19px;font-weight:500}
+.out span{font-size:13px;color:var(--muted)}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:14px;font-weight:500;flex:none}
+.app{display:grid;grid-template-columns:20px 1fr;gap:10px;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;margin:14px 0}
+.app ol{margin:2px 0 0;padding-left:18px}
+.app .k{font-weight:500}
+.checkl{display:grid;grid-template-columns:20px 1fr;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;margin:14px 0}
+.checkl ul{margin:2px 0 0;padding-left:18px}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:14px 0}
+.frames figure{margin:0}
+.frames img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block}
+.frames figcaption{font-size:13px;margin-top:6px;color:var(--muted)}
+.frames figcaption b{display:block;color:var(--fg)}
+.cutrow{display:grid;grid-template-columns:140px 1fr;gap:20px;padding:18px 0;border-top:1px solid var(--line)}
+.cutrow img{width:140px;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
+.cutrow .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.fala{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:14px;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:14px}
+.anchor{display:grid;grid-template-columns:170px 1fr;gap:24px;align-items:start}
+.anchor img{width:170px;aspect-ratio:9/16;object-fit:cover;border-radius:10px}
+.lbl{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
+.studio{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:14px}
+.studio li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+/* Conferir: tudo o mais, fechado */
+details.tech{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:28px;scroll-margin-top:20px}
+details.tech>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:20px 28px;font-size:18px;font-weight:500}
+details.tech>summary .note{font-size:14px}
+details.tech>summary::-webkit-details-marker,details.sec>summary::-webkit-details-marker{display:none}
+details>summary svg.chev{transition:transform .2s}
+details[open]>summary>svg.chev{transform:rotate(180deg)}
+details.sec{border-top:1px solid var(--line);scroll-margin-top:20px}
+details.sec>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 28px;align-items:center}
+details.sec>summary:hover{background:var(--soft)}
+details.sec>summary b{display:block;font-size:15px}
+details.sec>summary i{font-style:normal;font-size:13px;color:var(--muted)}
+details.sec>.body{padding:4px 28px 24px}
+.grp-h{font-size:17px;margin:30px 0 4px}
+.grp-h:first-child{margin-top:8px}
+h4.part{font-size:15px;margin:24px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .card2{display:grid;grid-template-columns:96px 1fr;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px}
 .card2 img{width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:6px}
@@ -81,7 +129,7 @@ td a{color:var(--accent);font-weight:600}
 .scene{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
 .scene img{width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}
 .rbar{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:10px 0}
-.rbar div{color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.rbar div{color:#fff;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
 .regime{display:grid;grid-template-columns:1fr;gap:6px;padding:14px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
 .regime .thumbs img{height:90px}
 .stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}
@@ -113,8 +161,18 @@ const span = g => { const ps = A.parts.filter(p=>p.g===g); return ps.length ? [M
 const spanTxt = g => { const s = span(g); return s ? `${Math.round(s[0])}–${Math.round(s[1])} s` : ""; };
 document.title = "Destrinche: " + A.title;
 const who = q => String(q||"").split(" (")[0];  // "Jaxon (a boca dele mexe…)" -> "Jaxon"
+const IC = {  // ícones lucide
+  copy:'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  pointer:'<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>',
+  terminal:'<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  eye:'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  type:'<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+};
+const I = (d, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 let pid = 0;
-const P = t => `<div class="prompt"><button data-p="${++pid}">Copiar</button><span id="p${pid}">${esc(t)}</span></div>`;
+const P = (t, short) => `<div class="prompt${short ? " short" : ""}"><button data-p="${++pid}">${I(IC.copy)}Copiar</button><span id="p${pid}">${esc(t)}</span></div>`;
 
 function clip(s){
   const rg = RG[s.med.regime];
@@ -152,44 +210,93 @@ function clip(s){
     </div>
   </div>`;
 }
-const partBlock = p => `<h3 id="${p.id}-g"><span class="tag ${p.g}">${groupName[p.g]}</span> ${p.name} <span class="note">${f1(p.t[0])} – ${f1(p.t[1])}</span></h3>
+const partBlock = p => `<h4 class="part" id="${p.id}-g"><span class="tag ${p.g}">${groupName[p.g]}</span> ${p.name} <span class="note">${f1(p.t[0])} – ${f1(p.t[1])}</span></h4>
   <div class="molde">Molde: ${p.molde}</div>${p.shots.map(n=>clip(shot(n))).join("")}`;
 
+// No topo, "Gerar": só o que vira vídeo (os quadros, o hook.json e o roteiro com os movimentos). O resto é para
+// conferir e fica fechado em "Detalhes técnicos", no fim.
+const G = [];
 const S = [];
 const tcWarn = M.transcoded?.yes
   ? `<div class="warn">Vídeo recomprimido por plataforma (${esc((M.transcoded.platforms||[]).join(", ")||"plataforma")}): medições de ruído/grão e dureza de sombra ficam suavizadas; ausência de grão não prova IA.</div>`
   : "";
-S.push({id:"resumo",nav:"Resumo",html:`
+const HK = A.hook?.cortes || [];
+const hookN = new Set(HK.map(c => c.n));
+const bodyT = T.takes.filter(t => t.fala && !hookN.has(t.n));  // a fala de um corte do hook já tem take próprio
+const anchors = A.scenes.filter(sc => !hookN.has(+sc.shot));
+const HOOK_S = 4, CR_S = 3;  // menor take com 1º quadro na Mesa = 4 s; Omni 1.2 a 720p = 3 cr/s até 10 s
+const hookCost = HK.length * HOOK_S * CR_S, bodyCost = bodyT.reduce((a, t) => a + t.gerar_s * CR_S, 0);
+const appBox = steps => `<div class="app">${I(IC.pointer)}<div><div class="k">No app (Flow)</div><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol></div></div>`;
+const lookImg = n => F[n]?.look || img(n);
+
+G.push({id:"resumo",nav:"O vídeo",html:`
   <h1>${A.title}</h1><p class="sub">${A.file}</p>
-  <p style="font-size:17px;margin:6px 0 10px">${A.one}</p>
+  <p style="font-size:16px;margin:6px 0 10px">${A.one}</p>
   <div class="pills">${A.stats.map(s=>`<span class="pill">${s}</span>`).join("")}</div>
-  <p class="inferido">${A.how}</p>${tcWarn}
   <div class="tl">${A.parts.map(p=>`<a href="#${p.id}" title="${p.name}" style="flex:${p.t[1]-p.t[0]};background:${color(p.g)}">${p.t[1]-p.t[0]>6?p.name:""}</a>`).join("")}</div>
   <div class="tlscale"><span>0 s</span><span>${["hook","body","fecho"].filter(g=>span(g)).map(g=>`${groupName[g]} ${spanTxt(g)}`).join(" · ")}</span><span>${f1(A.parts.at(-1).t[1])}</span></div>
+  ${T.takes.length ? `<div class="out">
+    ${HK.length ? `<div><b>Hook ${f1(A.hook.ate)}</b><span>${HK.length} cortes refeitos quadro a quadro · ${hookCost} cr</span></div>` : ""}
+    <div><b>Corpo ${bodyT.length} cenas</b><span>um Roteiro em Âncora · ≈ ${bodyCost} cr</span></div>
+    <div><b>≈ ${hookCost + bodyCost} cr</b><span>Omni 1.2 Flash · 720p · o app mostra a cotação certa</span></div>
+  </div>` : ""}`});
+
+if (T.takes.length) {
+  const looks = [
+    ...HK.map(c => ({src: c.quadro, b: `Hook · corte ${c.n}`, s: `quadro em ${f1(c.t0)}`})),
+    ...anchors.map(sc => ({src: lookImg(sc.shot), b: esc(sc.name), s: `corte ${sc.shot} · ${esc(sc.parts)}`})),
+  ];
+  G.push({id:"looks",nav:"1 · Looks",html:`<h2><span class="n">1</span>Looks: o seu avatar em cada quadro</h2>
+    <p class="sub">${looks.length} fotos${HK.length ? `: os ${HK.length} quadros do hook e ${anchors.length === 1 ? "o cenário" : "os cenários"} do corpo` : ", uma por cenário"}. O Look é o mesmo quadro com o seu avatar no lugar da pessoa.</p>
+    <div class="frames">${looks.map(l => `<figure><a href="${l.src}" target="_blank"><img src="${l.src}" loading="lazy"></a><figcaption><b>${l.b}</b>${l.s}</figcaption></figure>`).join("")}</div>
+    <div class="lbl">Prompt do quadro (o mesmo para as ${looks.length})</div>${P(A.prompt_quadro, true)}
+    ${appBox(["Imagem › <b>Looks em massa</b>", `Blueprint = a foto do avatar · Fotos = estas ${looks.length} (estão em <code>cortes/</code>, ao lado deste relatório)`, "No lápis do prompt, cole o de cima · ×2 por foto (0 crédito)", "Depois, <b>Restaurar o padrão</b> no lápis: o prompt colado fica salvo para os próximos Looks"])}
+    <div class="checkl">${I(IC.eye)}<div><b>Antes de aprovar, compare com o quadro:</b><ul><li>mesma pose, mãos e objetos</li><li>o rosto é o do avatar, não o da pessoa do vídeo</li><li>a luz do rosto igual à do quadro (mais claro = o rosto "acende" no corte)</li></ul></div></div>`});
+
+  G.push(HK.length ? {id:"hook",nav:"2 · Hook",html:`<h2><span class="n">2</span>Hook quadro a quadro (0 a ${f1(A.hook.ate)})</h2>
+    <p class="sub">Um vídeo por corte, começando no Look daquele corte. Depois um comando corta cada um no tamanho do original e junta.</p>
+    ${HK.map(c => `<div class="cutrow"><img src="${c.quadro}" loading="lazy"><div>
+      <div class="head"><h4>Corte ${c.n}</h4><span class="note">${f1(c.t0)} a ${f1(c.t1)} · fica com ${f1(c.dur)} · gerar ${HOOK_S} s</span></div>
+      ${c.fala ? `<div class="fala">${esc(c.fala)}</div>` : `<div class="note">sem fala</div>`}
+      ${P(c.prompt, true)}</div></div>`).join("")}
+    ${appBox(["Vídeo › <b>1º e último quadro</b>, só o 1º", "1º quadro = o Look aprovado do corte · cole o prompt do corte", `${HOOK_S} s · 720p · Omni 1.2 Flash = ${HOOK_S * CR_S} cr cada`])}
+    <div class="app">${I(IC.terminal)}<div><div class="k">Juntar o hook (o único passo fora do app)</div>Baixe os ${HK.length} vídeos na ordem e rode no Terminal, na pasta do rea-virals:${P(`python3 scripts/build.py hook "${A.out}" --montar ${HK.map((c, i) => `take${i + 1}.mp4`).join(" ")}`)}<span class="note">Sai <code>hook/hook.mp4</code> e o lado a lado com o original.</span></div></div>`}
+  : {id:"hook",nav:"2 · Hook",html:`<h2><span class="n">2</span>Hook</h2>
+    <p class="sub">Este relatório não refaz o hook quadro a quadro: as falas dele estão no Roteiro do passo 3. Para refazê-lo quadro a quadro, peça ao Claude "modele só o hook deste vídeo".</p>`});
+
+  const anchor = anchors[0];
+  G.push({id:"corpo",nav:"3 · Corpo",html:`<h2><span class="n">3</span>Corpo: um Roteiro de ${bodyT.length} cenas</h2>
+    <div class="anchor">${anchor ? `<img src="${lookImg(anchor.shot)}">` : ""}<div>
+      <p class="sub">Cada fala vira uma cena que começa e termina no Look do cenário. O gesto de cada cena vem dos Movimentos.</p>
+      <div class="chips"><span class="chip">Omni 1.2 Flash</span><span class="chip">Âncora = Look ${anchor ? `do corte ${anchor.shot}` : "do cenário"}</span><span class="chip">ritmo Rápida</span><span class="chip">720p</span><span class="chip">≈ ${bodyCost} cr</span></div>
+      ${appBox(["Vídeo › <b>Roteiro</b> › Âncora = o Look aprovado do corpo", "Cole o roteiro · Direção › <b>Movimentos</b> = cole os movimentos", "<b>Testar 2 cenas</b> e ouça; depois o roteiro inteiro só paga o resto"])}
+    </div></div>
+    ${anchors.length > 1 ? `<div class="warn">Este vídeo tem ${anchors.length} cenários. O Roteiro abaixo leva todas as falas no primeiro; para usar o outro, separe as cenas dele num Roteiro próprio com aquele Look.</div>` : ""}
+    <div class="lbl">Roteiro (${bodyT.length} cenas, separadas por ---)</div>${P(bodyT.map(t => t.fala).join("\n---\n"))}
+    <div class="lbl">Movimentos (um por cena, na mesma ordem)</div>${P(bodyT.map(t => t.movimento || "").join("\n"))}
+    <div class="checkl">${I(IC.eye)}<div><b>Se o Flow recusar uma cena "pela política":</b> refaça uma vez; se recusar de novo é o texto da fala: troque 1 ou 2 palavras (no teste saíram "right now" e um ano escrito em número).</div></div>`});
+
+  const studioRows = A.edit.filter(r => /legenda|t[ií]tulo|r[óo]tulo|texto|m[úu]sica|sfx|sticker|seta|overlay/i.test(r[0]));
+  G.push({id:"juntar",nav:"4 · Juntar e Studio",html:`<h2><span class="n">4</span>Juntar e mandar ao Studio</h2>
+    ${appBox(["No Palco do Roteiro: <b>Juntar</b> (o corte de silêncio padrão)", HK.length ? "Studio: <code>hook.mp4</code> em <b>Hook pré-corpo</b>, o corpo juntado em <b>Corpo</b>" : "Studio: o vídeo juntado em <b>Corpo</b>"])}
+    ${studioRows.length ? `<div class="lbl">O Flow não faz: o Studio põe depois</div><ul class="studio">${studioRows.map(r => `<li>${I(IC.type)}<span><b>${r[0]}:</b> ${r[1]}</span></li>`).join("")}</ul>` : ""}`});
+}
+
+S.push({id:"medidas",nav:"Resumo e medidas",desc:"como foi gravado e editado (medido e inferido), recompressão e todos os cortes em miniatura",html:`
+  <p class="inferido">${A.how}</p>${tcWarn}
   <div class="strip">${A.shots.map(s=>{const p=partOf(s.shot);return `<figure><a href="#c${s.shot}"><img src="${img(s.shot)}" style="border-color:${color(p.g)}" loading="lazy"></a><figcaption>${f1(s.t0)}</figcaption></figure>`}).join("")}</div>`});
 
+let takesSec = null;  // entra depois da decupagem
 if (T.takes.length) {
   const warnOf = t => [!t.cabe ? `não cabe em ${T.take_s[1]} s` : "", t.kind === "split" ? "divisão (não é corte)" : ""].filter(Boolean).join(" · ");
   const spoken = T.takes.filter(t => t.palavras);
   const nW = spoken.reduce((a, t) => a + t.palavras, 0), dW = spoken.reduce((a, t) => a + t.dur, 0);
   const pace = dW ? `<p class="note">O original fala ${nW} palavras em ${f1(dW)} (${(nW / dW).toFixed(1).replace(".", ",")} palavras/s). O Omni diz ${T.palavras_por_s}/s: juntado, sem os silêncios, a fala fica com cerca de ${f1(nW / T.palavras_por_s)}.</p>` : "";
-  const moves = T.movimentos || [];  // uma por cena do roteiro, na mesma ordem (os cortes sem fala não entram)
-  S.push({id:"avatar",nav:"Gerar com o seu avatar",html:`
-  <h2>Gerar com o seu avatar</h2>
-  <p class="sub">${T.takes.length} takes, um por corte. Os prompts não descrevem a pessoa do vídeo: quem aparece é o Look do seu avatar. Tudo isto também está em <code>takes.json</code>, ao lado deste relatório.</p>
-  <ol>
-    <li><b>Look:</b> no Flow, Looks em massa. Blueprint = a foto do seu avatar; foto = o quadro do cenário abaixo (o Look ignora o texto queimado do quadro). Aprove um Look por cenário.</li>
-    <li><b>Takes:</b> Roteiro em Âncora com o Look aprovado: cole o roteiro abaixo (um take por fala, separados por <code>---</code>) e os movimentos no campo Movimentos. Ou take a take: o prompt "Com o seu avatar" de cada corte, com o Look no 1º quadro.</li>
-    <li><b>Juntar:</b> no Palco, Juntar com o corte de silêncio. As emendas entre os takes viram os jump cuts do original.</li>
-  </ol>
-  <h3>Quadros para o Look</h3>
-  <div class="grid">${A.scenes.map(sc=>`<div class="card2"><a href="${img(sc.shot)}" target="_blank"><img src="${img(sc.shot)}" loading="lazy"></a><div><h4>${esc(sc.name)}</h4><p class="note">corte ${sc.shot} · ${esc(sc.parts)}</p><p>${esc(sc.look)}</p></div></div>`).join("")}</div>
-  <h3>Takes</h3>${pace}
-  <table><tr><th>Corte</th><th>Quadro</th><th>No original</th><th>Fala</th><th>Take</th><th>Aviso</th></tr>
-  ${T.takes.map(t=>`<tr><td><a href="#c${t.n}">${t.n}</a></td><td><img src="${img(t.n)}" loading="lazy" style="height:72px;aspect-ratio:9/16;object-fit:cover;border-radius:4px"></td><td class="t">${f1(t.t0)} · ${f1(t.dur)}</td><td>${esc(t.fala)||'<span class="note">sem fala</span>'}</td><td class="t">${t.gerar_s} s · ${t.palavras} pal.</td><td class="note">${warnOf(t)}</td></tr>`).join("")}</table>
-  <h3>Roteiro para colar no Flow</h3>
-  ${P(T.roteiro_flow)}
-  ${moves.length ? `<h3>Movimentos (campo Movimentos da Direção: um por cena do roteiro, na mesma ordem)</h3>${P(moves.join("\n"))}` : ""}`});
+  const splits = T.takes.filter(t => t.kind === "split").length;
+  takesSec = {id:"takes",nav:"Takes por corte",desc:`os ${T.takes.length} takes: a fala, o tempo e os avisos de cada um${splits ? ` (${splits} divididos para caber em ${T.take_s[1]} s)` : ""}`,html:`
+    ${pace}<p class="note">Tudo isto também está em <code>takes.json</code>, ao lado deste relatório.</p>
+    <table><tr><th>Corte</th><th>Quadro</th><th>No original</th><th>Fala</th><th>Take</th><th>Aviso</th></tr>
+    ${T.takes.map(t=>`<tr><td><a href="#c${t.n}">${t.n}</a></td><td><img src="${img(t.n)}" loading="lazy" style="height:72px;aspect-ratio:9/16;object-fit:cover;border-radius:4px"></td><td class="t">${f1(t.t0)} · ${f1(t.dur)}</td><td>${esc(t.fala)||'<span class="note">sem fala</span>'}</td><td class="t">${t.gerar_s} s · ${t.palavras} pal.</td><td class="note">${warnOf(t)}</td></tr>`).join("")}</table>`};
 }
 
 const rcount = Object.fromEntries(A.camera.regimes.map(r=>[r.id,A.shots.filter(s=>s.med.regime===r.id)]));
@@ -202,7 +309,7 @@ const lgRows = [
   (lg.support_shares && Object.keys(lg.support_shares).length) ? ["Suporte de câmera", Object.entries(lg.support_shares).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(" · ")] : null,
 ].filter(Boolean);
 
-S.push({id:"visual",nav:"Visual e câmera",html:`
+S.push({id:"visual",nav:"Visual e câmera",desc:"como filmar igual: os jeitos de câmera, luz e cor medidas, a Bíblia visual e os cenários",html:`
   <h2>Visual e câmera: como filmar igual</h2>
   <p class="sub">${A.camera.intro}</p>
   <table>${A.camera.numbers.map(r=>`<tr><td style="width:185px;color:var(--muted)">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
@@ -224,7 +331,7 @@ S.push({id:"visual",nav:"Visual e câmera",html:`
   <h3>Faça e evite</h3>
   <table><tr><th>Faça</th><th>Evite</th></tr>${A.camera.avoid.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`});
 
-S.push({id:"enredo",nav:"Enredo e molde",html:`
+S.push({id:"enredo",nav:"Enredo e molde",desc:"as partes do vídeo e o molde de cada uma, para adaptar a outro tema",html:`
   <h2>Enredo, parte por parte</h2>
   <p class="sub">A visão de cima. O detalhe de cada corte está nas seções Hook, Corpo e Fecho.</p>
   ${A.parts.map(p=>`<div class="beat" id="${p.id}">
@@ -235,21 +342,21 @@ S.push({id:"enredo",nav:"Enredo e molde",html:`
   <h3>O molde inteiro em uma frase</h3>
   ${A.molde?`<div class="molde">${A.molde}</div>`:""}`});
 
-for (const [g, id, title, sub] of [
-  ["hook","hook",`Hook, corte a corte (${spanTxt("hook")})`,"Gere cada corte com 4 s e use só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
-  ["body","corpo",`Corpo, corte a corte (${spanTxt("body")})`,`Cada corte é um take do Omni 1.2: ${T.palavras_por_s||3} palavras/s + ${f1(T.sem_fala_s||1.7)} sem fala, até ${T.take_s?.[1]||10} s (${Math.floor(((T.take_s?.[1]||10)-(T.sem_fala_s||1.7))*(T.palavras_por_s||3))} palavras).`],
-  ["fecho","fecho",`Fecho, corte a corte (${spanTxt("fecho")})`,"O que fecha o vídeo e puxa o próximo."]]) {
-  if (!span(g)) continue;
-  S.push({id, nav:`Corte a corte: ${groupName[g]}`, html:`<h2><span class="tag ${g}">${groupName[g]}</span> ${title}</h2><p class="sub">${sub}</p>
-    ${A.parts.filter(p=>p.g===g).map(partBlock).join("")}`});
-}
+S.push({id:"decupagem",nav:"Decupagem corte a corte",desc:`os ${A.shots.length} cortes: gestos com o segundo, quem fala, objetos e o prompt de cada um`,html:[
+  ["hook",`Hook, corte a corte (${spanTxt("hook")})`,"Gere cada corte com 4 s e use só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
+  ["body",`Corpo, corte a corte (${spanTxt("body")})`,`Cada corte é um take do Omni 1.2: ${T.palavras_por_s||3} palavras/s + ${f1(T.sem_fala_s||1.7)} sem fala, até ${T.take_s?.[1]||10} s (${Math.floor(((T.take_s?.[1]||10)-(T.sem_fala_s||1.7))*(T.palavras_por_s||3))} palavras).`],
+  ["fecho",`Fecho, corte a corte (${spanTxt("fecho")})`,"O que fecha o vídeo e puxa o próximo."]]
+  .filter(([g]) => span(g))
+  .map(([g, title, sub]) => `<h3 class="grp-h" id="dec-${g}"><span class="tag ${g}">${groupName[g]}</span> ${title}</h3><p class="sub">${sub}</p>
+    ${A.parts.filter(p=>p.g===g).map(partBlock).join("")}`).join("")});
+if (takesSec) S.push(takesSec);
 
-S.push({id:"elenco",nav:"Elenco",html:`
+S.push({id:"elenco",nav:"Elenco",desc:"quem aparece, com a imagem de referência de cada um",html:`
   <h2>Elenco</h2>
   <p class="sub">Uma imagem de referência por personagem, usada em todos os clipes. No Flow vira Personagem (com voz fixa); no HeyGen vira look.</p>
   <div class="grid">${A.cast.map(c=>`<div class="card2"><img src="${img(c.shot)}" loading="lazy"><div><h4>${c.name}</h4><p>${c.role}</p>${P(c.look)}</div></div>`).join("")}</div>`});
 
-S.push({id:"ferramentas",nav:"Qual ferramenta",html:`
+S.push({id:"ferramentas",nav:"Qual ferramenta",desc:"Flow, HeyGen ou SnapGen para cada parte, e por quê",html:`
   <h2>Qual ferramenta para cada parte</h2>
   <table><tr><th>O quê</th><th>Ferramenta</th><th>Modo</th><th>Vai para o Studio como</th></tr>
   ${A.tools.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>
@@ -320,27 +427,43 @@ if ((pk.shots_with_overlay||[]).length) {
   packParts.push(`<div class="warn"><b>Texto queimado nos quadros de referência (overlays_in_frames):</b> cortes ${pk.shots_with_overlay.map(n=>`<a href="#c${n}" style="color:inherit">#${n}</a>`).join(", ")} têm texto sobre o 1º ou último quadro. Limpe o texto ou pegue um quadro limpo antes de usar <code>shot_NNN_first.jpg</code> como referência no Flow.</div>`);
 }
 
-S.push({id:"edicao",nav:"Edição, som e Studio",html:`<h2>Edição, som e embalagem (Studio)</h2>
+S.push({id:"edicao",nav:"Edição, som e Studio",desc:"ritmo, legenda com as cores, SFX, música, stickers e a embalagem para o Studio",html:`<h2>Edição, som e embalagem (Studio)</h2>
   <dl class="kv">${A.edit.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
   ${somRows.length ? `<h3>Medições de som e ritmo (rea-video)</h3><table>${somRows.map(r=>`<tr><td style="width:170px;color:var(--muted)">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}
   ${sfxTable}
   ${packParts.length ? `<h3>Embalagem e overlays para o Studio</h3>${packParts.join("")}` : ""}`});
 
 const lines = A.shots.flatMap(s=>(s.falas||[]).map(f=>({...f, shot:s.shot})));
-S.push({id:"roteiro",nav:"Roteiro completo",html:`
+S.push({id:"roteiro",nav:"Roteiro completo",desc:"a transcrição inteira, com os tempos",html:`
   <h2>Roteiro completo</h2>
   <p class="sub">Falas tiradas da decupagem corte a corte (Whisper + legenda + boca na imagem).</p>
   <table><tr><th>Tempo</th><th>Corte</th><th>Quem</th><th>Fala</th></tr>
   ${lines.map(l=>{const p=partOf(l.shot);return `<tr><td class="t">${f1(l.t)}</td><td><a href="#c${l.shot}"><span class="tag ${p.g}">${l.shot}</span></a></td><td>${esc(who(l.quem))}</td><td>${esc(l.fala)}</td></tr>`}).join("")}</table>`});
 
-$("#app").innerHTML = S.map(s=>`<section id="${s.id}">${s.html}</section>`).join("");
-$("#nav").innerHTML = S.map(s=>`<a href="#${s.id}">${s.nav}</a>`).join("")
-  + `<div class="grp">Partes</div>` + A.parts.map(p=>`<a href="#${p.id}-g"><span class="dot" style="background:${color(p.g)}"></span>${p.name}</a>`).join("");
+// Seção técnica: o título vira o resumo do <details>, então o <h2> de dentro sai.
+const sec = s => `<details class="sec" id="${s.id}"><summary><span><b>${s.nav}</b><i>${s.desc || ""}</i></span>${I(IC.chev, "chev")}</summary><div class="body">${s.html.replace(/^\s*<h2>[\s\S]*?<\/h2>/, "")}</div></details>`;
+$("#app").innerHTML = G.map(s=>`<section id="${s.id}">${s.html}</section>`).join("")
+  + `<details class="tech" id="tecnico"><summary>${I(IC.chev, "chev")}Detalhes técnicos <span class="note">para conferir, não para gerar · ${S.length} seções</span></summary>${S.map(sec).join("")}</details>`;
+$("#nav").innerHTML = `<div class="grp">Gerar</div>` + G.map(s=>`<a href="#${s.id}">${s.nav}</a>`).join("")
+  + `<div class="grp">Conferir</div>` + S.map(s=>`<a href="#${s.id}">${s.nav}</a>`).join("");
 
+// Um link para dentro dos detalhes fechados (#c13, #rg-travada, #B1…) abre o caminho até ele.
+const reveal = id => {
+  const el = document.getElementById(id); if (!el) return false;
+  for (let d = el; d; d = d.parentElement) if (d.tagName === "DETAILS") d.open = true;
+  el.scrollIntoView({block: "start"}); return true;
+};
+if (location.hash) reveal(decodeURIComponent(location.hash.slice(1)));
 document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (a) {
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    if (document.getElementById(id)?.closest("details") && reveal(id)) { e.preventDefault(); history.replaceState(null, "", "#" + id); }
+    return;
+  }
   const b = e.target.closest("button[data-p]"); if (!b) return;
   const text = document.getElementById("p"+b.dataset.p).textContent;
-  const done = () => { b.textContent = "Copiado"; setTimeout(()=>b.textContent="Copiar", 1200); };
+  const done = () => { b.classList.add("done"); b.innerHTML = I(IC.check) + "Copiado"; setTimeout(() => { b.classList.remove("done"); b.innerHTML = I(IC.copy) + "Copiar"; }, 1200); };
   const fallback = () => { const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t); t.select(); try{document.execCommand("copy")}catch(_){} t.remove(); done(); };
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
 });

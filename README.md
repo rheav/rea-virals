@@ -9,8 +9,9 @@ Recebe um vídeo e entrega um relatório HTML em português:
   - cada gesto com o segundo exato, e quem fala o quê;
   - como a câmera se mexe;
   - onde gerar (Flow, HeyGen) e o prompt em inglês para refazer o corte com o **seu avatar** (blueprint).
-- **Gerar com o seu avatar**: o quadro de cada cenário para o Look, um take por corte com a fala e a duração que cabe
-  no Omni 1.2, o roteiro para colar no Flow e os movimentos (também em `takes.json`).
+- **Gerar** (no topo, em 4 passos, com onde clicar no app): os quadros e o prompt para os Looks, o hook quadro a quadro
+  (quando há `hook/hook.json`), o roteiro e os movimentos para colar no Flow (também em `takes.json`), Juntar e o que
+  fica para o Studio. O resto do relatório fica fechado em "Detalhes técnicos".
 - **Visual e câmera**:
   - o que foi medido: altura da câmera, tamanho do plano, suporte, tremor, cadência, cor (incl. look/split-toning), luz (setup, direção, dureza, profundidade `bg_blur`) e alerta de recompressão de plataforma;
   - os 4 jeitos de mexer a câmera, com o prompt de cada um;

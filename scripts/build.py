@@ -967,6 +967,11 @@ def hook(out: Path, ate: float | None = None) -> Path:
     dest = out / "hook" / "hook.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    if (out / "relatorio.html").exists():  # o relatório já feito ganha o passo 2 com este hook
+        try:
+            build(out)
+        except SystemExit as e:
+            print(f"relatório não atualizado: {e}", file=sys.stderr)
     return dest
 
 
@@ -1095,6 +1100,14 @@ def build(out: Path) -> Path:
     base["shots"] = shots
     base["frames"] = {str(u["index"]): {k: u.get(k) for k in ("sheet", "first", "look")} for u in U}
     base["takes"] = tk
+    base["prompt_quadro"] = FRAME_SWAP_PROMPT
+    base["out"] = str(out)  # o comando de montar o hook no relatório
+    hj = out / "hook" / "hook.json"
+    if hj.exists():  # o hook quadro a quadro entra no passo 2 do relatório
+        h = _load(hj)
+        for c in h["cortes"]:
+            c["quadro"] = os.path.relpath(c["quadro"], out)
+        base["hook"] = h
     data = json.dumps(base, ensure_ascii=False).replace("</", "<\\/")  # texto nunca fecha o <script>
     dest = out / "relatorio.html"
     dest.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data), encoding="utf-8")
