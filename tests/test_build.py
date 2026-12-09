@@ -296,7 +296,21 @@ def main():
             raise AssertionError("aceitou cortes.json de outra rodada")
         except SystemExit as e:
             assert "outra rodada" in str(e)
+    test_ancora()
     print("ok")
+
+
+def test_ancora():
+    W = [{"word": w, "t": i * 0.5} for i, w in enumerate("so you send her the plan and you send her the list".split())]
+    a = build.ancora(W, 1.0)  # "send" começa em 1,0 s
+    assert a["frase"] == "send her" and a["dt"] == 0.0 and a["unica"], a
+    b = build.ancora(W, 4.0)  # o 2º "send her": a 1ª ocorrência venceria, então a frase cresce até ser única
+    assert b["frase"] == "send her the list" and b["unica"], b
+    c = build.ancora(W, 0.88)  # 0,12 s antes de "send": o editor soltou o evento um pouco antes da palavra
+    assert c["frase"].startswith("send") and c["dt"] == -0.12, c
+    d = build.ancora(W, 9.0)  # depois da última palavra: a frase recua para ter 2 palavras
+    assert d["frase"] == "the list" and d["dt"] == 4.0, d
+    assert build.ancora([], 1.0) is None
 
 
 if __name__ == "__main__":

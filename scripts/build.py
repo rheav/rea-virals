@@ -19,6 +19,7 @@ Uso:
   python3 build.py hook <out> [--ate 6.0]                 grava <out>/hook/hook.json (um take por corte do hook)
   python3 build.py hook <out> --montar t1.mp4 t2.mp4 …    apara e junta os takes gerados → hook/hook.mp4 + comparação
   python3 build.py comparar <out> <video> [--ate S]       lado a lado com o original → <out>/comparar/
+  (o relatorio grava também <out>/eventos.json + eventos/evNN.png: o que aparece por cima, preso na frase da fala)
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ from collections import Counter
 import json
 import math
 import os
+import re
+import shutil
 import statistics as st
 import subprocess
 import sys
@@ -888,6 +891,90 @@ def takes(U: list[dict], words: list[dict], shots: list[dict]) -> dict:
             "take_s": [TAKE_MIN_S, TAKE_MAX_S]}
 
 
+# Eventos de tela ancorados na FALA (validado em 2026-12-08 no divya-dela17: o clone fala 1,6× mais devagar e o
+# segundo do original errou 8,4 s na mediana; a frase acertou 15 de 15). Um evento = {frase, dt}: aparece `dt` s
+# depois de começar a frase. A frase tem 2+ palavras e é a PRIMEIRA vez que aquilo é dito (o Studio pega a 1ª
+# ocorrência): com 1 palavra só, 10 de 15.
+def _tok(w: str) -> str:
+    return re.sub(r"[^a-z0-9']", "", w.lower())
+
+
+def ancora(words: list[dict], t: float, max_n: int = 5) -> dict | None:
+    """A frase da fala onde o tempo `t` cai: {frase, dt, palavra, unica}. `dt` = t menos o começo da frase."""
+    if not words:
+        return None
+    starts = [float(w["t"]) for w in words]
+    i = max((k for k in range(len(starts)) if starts[k] <= t + 1e-6), default=0)
+    # o editor solta o evento um pouco ANTES da palavra: a que começa até 0,15 s depois ganha, se estiver mais perto
+    if i + 1 < len(starts) and 0 <= starts[i + 1] - t <= 0.15 and starts[i + 1] - t < t - starts[i]:
+        i += 1
+    toks = [_tok(w["word"]) for w in words]
+    i = max(0, min(i, len(toks) - 2))  # perto do fim, a frase recua para ter 2 palavras
+    unica, n = False, min(2, len(toks) - i)
+    for m in range(2, max_n + 1):
+        if i + m > len(toks):
+            break
+        ph = toks[i:i + m]
+        first = next(k for k in range(len(toks) - m + 1) if toks[k:k + m] == ph)
+        if first == i:
+            unica, n = True, m
+            break
+    return {"frase": " ".join(w["word"] for w in words[i:i + n]), "dt": round(t - starts[i], 2), "palavra": i,
+            "unica": unica}
+
+
+EVENT_KINDS = ("print", "personagem", "texto", "logo", "b-roll", "emoji", "seta", "outro")
+
+
+def eventos(out: Path, U: list[dict], words: list[dict], shots: list[dict], b: dict) -> dict:
+    """<out>/eventos.json + eventos/evNN.png: o que aparece por cima da pessoa (prints, personagens, etiquetas,
+    logos, b-roll), cada um preso na frase em que entra e na frase em que sai. Fontes: `eventos_na_tela` da
+    decupagem (o agente olhou os quadros) e os stickers que o rea-video recortou (sem repetir os mesmos)."""
+    evs: list[dict] = []
+    for s in shots:
+        for e in s.get("eventos_na_tela") or []:
+            if isinstance(e, dict) and isinstance(e.get("t0"), (int, float)):
+                evs.append({"t0": float(e["t0"]), "t1": float(e.get("t1") or e["t0"]), "tipo": str(e.get("tipo") or "outro"),
+                            "rotulo": str(e.get("rotulo") or ""), "caixa": e.get("caixa"), "fonte": "decupagem"})
+    for st_item in ((b.get("packaging") or {}).get("stickers") or []):
+        if not isinstance(st_item, dict) or st_item.get("in_picture"):
+            continue
+        t0 = float(st_item.get("t0") or 0)
+        if any(abs(e["t0"] - t0) < 0.3 for e in evs):
+            continue
+        evs.append({"t0": t0, "t1": float(st_item.get("t1") or t0), "tipo": "outro", "rotulo": str(st_item.get("id") or "sticker"),
+                    "caixa": None, "imagem": st_item.get("image"), "fonte": "rea-video"})
+    evs.sort(key=lambda e: e["t0"])
+    src = None
+    try:
+        src = _source(out)
+    except SystemExit:
+        pass
+    (out / "eventos").mkdir(exist_ok=True)
+    res = []
+    for n, e in enumerate(evs, 1):
+        a0, a1 = ancora(words, e["t0"]), ancora(words, e["t1"])
+        take = next((u["index"] for u in U if u["start"] - 0.05 <= e["t0"] < u["end"]), U[-1]["index"] if U else None)
+        png = out / "eventos" / f"ev{n:02d}.png"
+        box = e.get("caixa")
+        if e.get("imagem") and (out / e["imagem"]).is_file():
+            shutil.copyfile(out / e["imagem"], png)
+        elif src and isinstance(box, list) and len(box) == 4:
+            x, y, w, h = (min(1.0, max(0.0, float(v))) for v in box)
+            at = e["t0"] + min(0.15, max(0.0, (e["t1"] - e["t0"]) / 2))  # um pouco depois de entrar: já assentou
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.3f}", "-i", str(src), "-frames:v", "1", "-vf",
+                            f"crop=iw*{w:.4f}:ih*{h:.4f}:iw*{x:.4f}:ih*{y:.4f}", str(png)], check=False)
+        res.append({
+            "ev": n, "tipo": e["tipo"], "rotulo": e["rotulo"], "t0": round(e["t0"], 2), "t1": round(e["t1"], 2),
+            "frase": a0["frase"] if a0 else None, "dt": a0["dt"] if a0 else None, "frase_unica": bool(a0 and a0["unica"]),
+            "frase_fim": a1["frase"] if a1 else None, "dt_fim": a1["dt"] if a1 else None,
+            "take": take, "caixa": box, "png": os.path.relpath(png, out) if png.is_file() else None, "fonte": e["fonte"],
+        })
+    doc = {"versao": 1, "video": str(src) if src else None, "regra": "aparece dt s depois do começo de `frase`; some dt_fim s depois do começo de `frase_fim`", "eventos": res}
+    (out / "eventos.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    return doc
+
+
 # O Look de um quadro do hook: o MESMO quadro com o avatar no lugar da pessoa. O prompt de Look do app (LOOK_PROMPT)
 # não serve aqui: ele refaz a pose para o HeyGen (uma mão só, boca entreaberta), e o hook precisa da pose do original.
 # A frase da luz veio de um Look com o rosto 44% mais claro que o quadro (L 49 contra 34): o take manteve a luz e o
@@ -1094,8 +1181,10 @@ def build(out: Path) -> Path:
             "overlay": u["index"] in overlay_set,
             "sfx": shot_sfx,
         }
-    tk = takes(U, whisper_words(out), shots)
+    words = whisper_words(out)
+    tk = takes(U, words, shots)
     (out / "takes.json").write_text(json.dumps(tk, ensure_ascii=False, indent=1), encoding="utf-8")
+    base["eventos"] = eventos(out, U, words, shots, b)["eventos"]
     base["medido"] = medido
     base["shots"] = shots
     base["frames"] = {str(u["index"]): {k: u.get(k) for k in ("sheet", "first", "look")} for u in U}

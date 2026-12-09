@@ -58,6 +58,7 @@ Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em p
   "expressao": "emoções e caretas que importam",
   "objetos": "props que importam",
   "texto_na_tela": "legenda/título/nome/sticker por cima, estilo e se cobre o 1º quadro (risco p/ referência no Flow)",
+  "eventos_na_tela": [{"t0": 13.6, "t1": 16.9, "tipo": "print", "rotulo": "print do roteiro no chat", "caixa": [0.05, 0.08, 0.6, 0.55]}],
   "sfx": "efeitos sonoros percebidos/ancorados neste corte (whoosh, pop, ding, impacto…), se houver",
   "funcao": "uma frase: por que este corte existe na história (provocação, reação, piada, informação, respiro…)",
   "ligacao": "como emenda com o corte anterior/seguinte (corte seco, jump cut, fusão, ação contínua, contraplano, reação a…)",
@@ -68,6 +69,13 @@ Grave `{{OUT}}/decup/<id>.json` = lista, um objeto por corte do seu trecho, em p
   "corrige": "o que as notas acima (elenco/falas/SFX) erram neste corte, se algo"
 }
 ```
+- `eventos_na_tela`: tudo o que aparece POR CIMA da pessoa ou corta para fora dela: print, personagem, etiqueta de
+  texto, logo, b-roll, emoji, seta (`tipo` = print | personagem | texto | logo | b-roll | emoji | seta | outro). A
+  legenda da fala NÃO entra. `t0` = o quadro em que aparece e `t1` = o quadro em que some, com ±0,05 s: confira com
+  `rea-video tiles <video> --start <t-0.3> --end <t+0.3> --every 0.05`. `caixa` = [x, y, largura, altura] em frações
+  do quadro (0 a 1), justa no elemento, para recortar; tela inteira = [0, 0, 1, 1]. Um evento que passa do corte vai
+  no corte em que entra. Lista vazia se nada aparece. O app prende cada um na FRASE da fala (não no segundo), então o
+  tempo de entrada é o que mais importa.
 - `prompt_blueprint_en` é o que o dono cola no Flow para refazer o corte com o avatar dele: a imagem de referência
   (o Look) já traz a pessoa, a roupa e o cenário. Então: NUNCA descreva a protagonista (rosto, cabelo, etnia, idade,
   corpo, roupa, nome); chame-a de "the person from the reference image". Descreva só o que muda no tempo: ação em

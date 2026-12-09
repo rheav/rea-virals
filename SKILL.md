@@ -116,8 +116,13 @@ O `build.py relatorio` anexa automaticamente as medições completas (`medido`, 
 ## 8. Montar e conferir
 
 ```bash
-python3 "$SKILL_DIR/scripts/build.py" relatorio "$OUT"   # → relatorio.html + takes.json; recusa decupagem incompleta
+python3 "$SKILL_DIR/scripts/build.py" relatorio "$OUT"   # → relatorio.html + takes.json + eventos.json; recusa decupagem incompleta
 ```
+`eventos.json` (+ `eventos/evNN.png`, o recorte pela `caixa`) lista o que aparece por cima da pessoa, cada evento
+preso na FRASE da fala em que entra (`frase` + `dt`) e na em que sai (`frase_fim` + `dt_fim`), não no segundo: o clone
+fala em outro ritmo (medido: 1,6× mais devagar, e o segundo do original errou 8,4 s na mediana; a frase, 15 de 15). A
+frase tem 2+ palavras e é a primeira vez que aquilo é dito; `frase_unica: false` = não achou uma frase única até 5
+palavras, confira à mão. Sem `eventos_na_tela` na decupagem, só entram os stickers que o rea-video recortou.
 Confira no navegador antes de entregar (agent-browser numa aba sua):
 - quantidade de `.clip` igual à de cortes;
 - nenhuma imagem quebrada;
@@ -131,7 +136,7 @@ Depois feche a sua aba e abra para o dono: `open -a "Microsoft Edge" "$OUT/relat
 Resposta curta em pt-BR:
 - o que o vídeo é, em uma frase;
 - o que a decupagem achou que muda o sentido (gestos, quem fala);
-- o caminho do relatório e do `takes.json`;
+- o caminho do relatório, do `takes.json` e do `eventos.json` (quantos eventos de tela, e os que não têm frase única);
 - o que é inferido;
 - os riscos de geração (ex.: nudez recusada no Flow, takes que não cabem em 10 s).
 
@@ -194,6 +199,7 @@ Quando o dono quer só o começo ("só o hook", "o começo desse vídeo"), ou pa
 | Arquivo | Para quê |
 |---|---|
 | `scripts/build.py` | `medidas` (números + trechos), `brief` (brief dos agentes) e `relatorio` (HTML + `takes.json`) |
+| `eventos.json` (saída) | Eventos de tela por frase da fala: o Studio do ugc-factory os importa como stickers ancorados |
 | `scripts/cortes.py` | Jump cuts que o rea-video não vê, divisão em takes, quadros e quadro do Look (Python do rea-video) |
 | `scripts/template.html` | O relatório; os dados entram no lugar de `/*DATA*/null` |
 | `references/brief-modelo.md` | Brief dos agentes de decupagem |
