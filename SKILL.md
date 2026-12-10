@@ -202,11 +202,32 @@ Medido em 2026-12-10 (rheav7, hook de 8,2 s com 4 cortes e texto queimado, avata
 6. Conferir cada tomada: `flow_conferir_tomada({ tomada, video_origem, referencia_pele: <imagem do passo 4> })`.
    Movimento ok: lado a lado ≥ 0,85 e cima-baixo ≥ 0,70. Pele ok: até 8 pontos de L* da referência. Tomada que falha
    é refeita (uma vez) ou relatada; nunca entregue calada.
-7. Fala: a tomada sai muda e cobre só a parte VISUAL (0 s até a 1ª fala). A parte falada é um pedido normal do Flow
-   com a voz da Bíblia da coleção: `flow_roteiro_gerar({ colecao, roteiro: <a fala>, ancora: <último quadro da tomada> })`
-   (último quadro: `ffmpeg -sseof -0.1 -i <tomada> -frames:v 1 <png>`). Junte muda + falada com ffmpeg. Nunca a voz do
-   criador nem ElevenLabs (`flow_voz_da_origem` é só do Low Priority, e só com pedido do dono). Hook de um relatório
-   do socialMate: `hook_origem: <id>` no lugar de `video_origem` (o app corta a parte visual).
+7. Fala (só se o original fala). A tomada sai muda e cobre só a parte VISUAL. Foi assim o clone que o dono aprovou
+   (2026-12-10, hook 4 da Megan, 60 cr):
+   a. Fim da parte visual: se nos últimos 0,6 s houver troca de cena ou flash
+      (`ffmpeg -ss <fim−0,6> -t 0.65 -i <vídeo> -vf "select='gt(scene,0.25)',showinfo" -f null -` mostra `pts_time`),
+      corte 0,05 s antes; senão o Flow redesenha o flash e o texto do plano seguinte. Com `hook_origem` o app já
+      faz isso.
+   b. Voz: `flow_colecao_gerir({ acao: "detalhar" })`; Bíblia sem Voz = `sugerir_voz` e `salvar_biblia` com
+      `biblia_com_a_voz` (0 cr). Nunca a voz do criador nem ElevenLabs (`flow_voz_da_origem` é só do Low Priority).
+   c. Âncora: a fala no MESMO plano = o último quadro da tomada (`ffmpeg -sseof -0.1 -i <tomada> -frames:v 1 <png>`).
+      O original corta para OUTRO plano na fala (o comum) = o quadro 0,5 s depois do começo da fala vira um Look como
+      no passo 4 (×4, 0 cr), com a MESMA roupa do Look do passo 4 escrita no prompt e nenhum texto.
+   d. `flow_roteiro_gerar({ colecao, roteiro: <a fala, literal>, ancora, continuidade: "anchor", ritmo: "medium",
+      duracao: 10, resolucao: "720p", conta })`: a cena sai do tamanho da fala (8 s = 24 cr).
+   e. Confira as palavras (o app grava `<take>.mp4.words.*.json` ao lado do take). Faltou palavra = de novo. Anote o
+      começo da 1ª (A) e o fim da última (B): o Flow deixa ~1 s mudo no começo.
+   f. Junte a muda (0 → V, antes do flash, com silêncio) e a falada (A−0,15 → B+0,3), 30 fps, 720×1280:
+      ```bash
+      ffmpeg -i muda.mp4 -i falada.mp4 -f lavfi -t V -i anullsrc=r=48000:cl=stereo -filter_complex \
+      "[0:v]trim=0:V,setpts=PTS-STARTPTS,fps=30,scale=720:1280,setsar=1[v0];\
+      [1:v]trim=A0:B1,setpts=PTS-STARTPTS,fps=30,scale=720:1280,setsar=1[v1];\
+      [1:a]atrim=A0:B1,asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo[a1];\
+      [v0][2:a][v1][a1]concat=n=2:v=1:a=1[v][a]" \
+      -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart final.mp4
+      ```
+   O que deu a qualidade: os dois planos e a emenda no mesmo lugar do original; lugar e roupa iguais no 1º quadro, com
+   um toque só; a MESMA roupa nas duas partes; a fala ancorada no plano dela; o flash e o silêncio do começo aparados.
 8. Entregar: o vídeo juntado e o lado a lado com o original
    (`python3 "$SKILL_DIR/scripts/build.py" comparar "$OUT" <tomada.mp4> --ate <s>`, ffmpeg hstack), com os números
    do passo 6 e os créditos gastos.
