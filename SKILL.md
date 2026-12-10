@@ -202,10 +202,12 @@ Medido em 2026-12-10 (rheav7, hook de 8,2 s com 4 cortes e texto queimado, avata
 6. Conferir cada tomada: `flow_conferir_tomada({ tomada, video_origem, referencia_pele: <imagem do passo 4> })`.
    Movimento ok: lado a lado ≥ 0,85 e cima-baixo ≥ 0,70. Pele ok: até 8 pontos de L* da referência. Tomada que falha
    é refeita (uma vez) ou relatada; nunca entregue calada.
-7. Voz: `flow_voz_da_origem({ tomada, video_origem })` põe a fala do criador, convertida na voz final da coleção
-   (ElevenLabs, ~11 cr/s, com cotação antes), na tomada muda. `manter_voz_original: true` = 0 cr, fica a voz do
-   criador.
-8. Entregar: a tomada com voz e o lado a lado com o original
+7. Fala: a tomada sai muda e cobre só a parte VISUAL (0 s até a 1ª fala). A parte falada é um pedido normal do Flow
+   com a voz da Bíblia da coleção: `flow_roteiro_gerar({ colecao, roteiro: <a fala>, ancora: <último quadro da tomada> })`
+   (último quadro: `ffmpeg -sseof -0.1 -i <tomada> -frames:v 1 <png>`). Junte muda + falada com ffmpeg. Nunca a voz do
+   criador nem ElevenLabs (`flow_voz_da_origem` é só do Low Priority, e só com pedido do dono). Hook de um relatório
+   do socialMate: `hook_origem: <id>` no lugar de `video_origem` (o app corta a parte visual).
+8. Entregar: o vídeo juntado e o lado a lado com o original
    (`python3 "$SKILL_DIR/scripts/build.py" comparar "$OUT" <tomada.mp4> --ate <s>`, ffmpeg hstack), com os números
    do passo 6 e os créditos gastos.
 

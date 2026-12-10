@@ -36,7 +36,7 @@ Peça ao agente: "destrincha este vídeo: ~/Downloads/video.mp4". O passo a pass
 Só o hook: "reproduz só o hook deste vídeo com o meu avatar". O agente decupa só os primeiros cortes, quadro a quadro,
 corta `hook/original.mp4` e grava `hook/hook.json`. Padrão (pessoa em cena, 3–15 s): o vídeo do hook vai ao Flow como
 ingrediente, num pedido só, com um 1º quadro do avatar já na cena; cada tomada é conferida (movimento e pele) e ganha
-a voz da origem. Reserva (vídeo recusado, ninguém em cena, mais de 15 s): um Look e um take por corte, e
+a fala num pedido normal do Flow com a voz da Bíblia. Reserva (vídeo recusado, ninguém em cena, mais de 15 s): um Look e um take por corte, e
 `build.py hook --montar` apara e junta. Nos dois, sai o original ao lado para comparar.
 Os destrinches ficam em `out/<nome>/` (fora do git).
 

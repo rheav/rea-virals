@@ -1057,7 +1057,7 @@ def hook(out: Path, ate: float | None = None) -> Path:
             "como": ["Padrão (pessoa em cena, 3–15 s): 1º quadro = flow_gerar_imagens com o blueprint da coleção + o "
                      "`quadro` do corte 1 (prompt Avatar na cena, 0 cr)",
                      "Um pedido: flow_gerar_video com `video_origem`, primeiro_quadro = a imagem acima, quantidade 2 "
-                     "(3 cr/s por tomada, sai mudo); depois flow_conferir_tomada e flow_voz_da_origem",
+                     "(3 cr/s por tomada, sai mudo); depois flow_conferir_tomada e a fala por flow_roteiro_gerar (voz da Bíblia)",
                      "Reserva (vídeo recusado, ninguém em cena, mais de 15 s): um Look por corte com `prompt_quadro`, "
                      "um take por corte (1º quadro = o Look, `prompt`, duração `gerar_s`) e "
                      "build.py hook <out> --montar take1.mp4 take2.mp4 … (na ordem dos cortes)"]}

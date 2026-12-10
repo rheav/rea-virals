@@ -268,7 +268,7 @@ if (T.takes.length) {
       <li>1º quadro: <code>flow_gerar_imagens</code> com o blueprint da coleção + o 1º quadro do hook, prompt 🪄 Avatar na cena (0 cr)</li>
       <li>Um pedido: <code>flow_gerar_video</code> com <code>video_origem</code> = o vídeo abaixo, <code>primeiro_quadro</code> = a imagem do item 1, <code>quantidade: ${HOOK_TK}</code>. Sem <code>prompt</code> e sem <code>duracao</code>. ≈ ${hookCost} cr (${CR_S} cr/s por tomada)</li>
       <li>Conferir cada tomada: <code>flow_conferir_tomada</code> (movimento e pele)</li>
-      <li>Voz: <code>flow_voz_da_origem</code> (≈ 11 cr/s na voz da coleção; <code>manter_voz_original</code> = 0 cr)</li>
+      <li>Fala: pedido normal do Flow com a voz da Bíblia (<code>flow_roteiro_gerar</code>, âncora = último quadro da tomada)</li>
     </ol>${P(A.hook.video_origem)}</div></div>
     <div class="checkl">${I(IC.eye)}<div><b>A tomada passa quando:</b><ul><li>movimento da cabeça: lado a lado ≥ 0,85 e cima-baixo ≥ 0,70</li><li>pele a até 8 pontos de L* da imagem do item 1</li><li>os ${HK.length} cortes estão lá e o texto queimado saiu</li></ul></div></div>
     <details class="more"><summary>Reserva: corte a corte (vídeo recusado, ninguém em cena ou hook com mais de 15 s)</summary>${porCorte()}</details>`
