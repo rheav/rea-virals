@@ -27,6 +27,17 @@ rea-video tiles {{VIDEO}} --start <s> --end <e> --every 0.2 -o {{OUT}}/decup/<id
 Gera `<id>_shotNN_1.jpg`, `_2.jpg`… (6 quadros por imagem, com o tempo no canto). Leia todas com o Read.
 `--every 0.2` em cada corte; onde houver gesto rápido, refaça o trecho com `--every 0.1`.
 Os 4 quadros de cada corte estão no caminho indicado na lista de cortes (`quadros:`).
+
+**O rosto se lê em recorte, não na folha do quadro inteiro** (ali ele fica com ~45 px de largura). Em cada corte com
+rosto, olhe também o rosto recortado a cada 0,1 s (ajuste o `crop` ao rosto: largura:altura:x:y em frações do quadro):
+```bash
+ffmpeg -v error -y -ss <s> -t <duração> -i {{VIDEO}} -vf "fps=10,crop=iw*0.5:ih*0.35:iw*0.25:ih*0.12,scale=-2:260,tile=6x6" -frames:v 1 {{OUT}}/decup/<id>_rostoNN.jpg
+```
+Diga o que a boca faz e quando: sorriso de boca fechada, sorriso com dentes, riso curto (os lábios abrem, os dentes
+aparecem, as bochechas sobem, a cabeça desce). Um riso num corte sem fala NÃO é fala: escreva no `prompt_en` e no
+`prompt_blueprint_en` com o tempo. Nunca escreva "boca fechada" sem ter visto todos os quadros do rosto.
+Erro que já aconteceu: um riso de 0,3 s com os dentes à mostra foi lido como "sorriso suave, boca fechada", e o vídeo
+gerado saiu sem o riso.
 Não edite nada fora de `{{OUT}}/decup/`. Não abra navegador. Não gere nada pago.
 
 ## Cortes (início e fim de cada um; fim do vídeo {{DURACAO}})
