@@ -269,6 +269,9 @@ def main():
             hj = json.loads(build.hook(out, 3.0).read_text())
             assert [x["n"] for x in hj["cortes"]] == [1, 2] and hj["ate"] == 3.0 and "image 1" in hj["prompt_quadro"]
             assert hj["cortes"][0]["quadro"].endswith("cortes/c001_first.jpg") and hj["cortes"][1]["prompt"] == "bp 2"
+            vo = Path(hj["video_origem"])  # o hook cortado, com áudio: o ingrediente do pedido único
+            assert vo.name == "original.mp4" and abs(build._dur(vo) - 3.0) < 0.1 and build._has_audio(vo)
+            assert hj["um_pedido"] is True and "flow_conferir_tomada" in hj["como"][1]
             rel = (out / "relatorio.html").read_text()  # o hook refaz o relatório: o passo 2 aponta o quadro ao lado dele
             assert '"quadro": "cortes/c001_first.jpg"' in rel and '"prompt_quadro": "Recreate image 2' in rel
             hj = json.loads(build.hook(out, 8.0).read_text())  # os 5 cortes: 4 com fala, o 5º sem

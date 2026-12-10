@@ -16,7 +16,7 @@ Uso:
   python3 build.py brief <out> [--trechos 4]              grava <out>/decup/brief.md com cortes e falas preenchidos
   python3 build.py relatorio <out>                        monta <out>/relatorio.html e <out>/takes.json
   python3 build.py brief <out> --ate 6.0                  só o hook: brief só com os cortes até 6,0 s
-  python3 build.py hook <out> [--ate 6.0]                 grava <out>/hook/hook.json (um take por corte do hook)
+  python3 build.py hook <out> [--ate 6.0]                 grava <out>/hook/hook.json e corta hook/original.mp4 (o vídeo do hook)
   python3 build.py hook <out> --montar t1.mp4 t2.mp4 …    apara e junta os takes gerados → hook/hook.mp4 + comparação
   python3 build.py comparar <out> <video> [--ate S]       lado a lado com o original → <out>/comparar/
   (o relatorio grava também <out>/eventos.json + eventos/evNN.png: o que aparece por cima, preso na frase da fala)
@@ -1025,9 +1025,9 @@ def _source(out: Path) -> Path:
 
 
 def hook(out: Path, ate: float | None = None) -> Path:
-    """<out>/hook/hook.json: um take por corte do hook, quadro a quadro. Cada take parte do 1º quadro do corte (que vira
-    o Look do avatar naquela pose e naquele momento da ação), dura o mínimo do Omni e é aparado de volta à duração do
-    original na montagem: assim os jump cuts saem iguais."""
+    """<out>/hook/hook.json + hook/original.mp4 (o hook cortado do original, COM áudio). Padrão (`um_pedido`, pessoa em
+    cena e 3–15 s): o vídeo do hook vai ao Flow como ingrediente, num pedido só. Reserva: um take por corte, cada um
+    partindo do 1º quadro do corte (o Look do avatar naquela pose), aparado de volta à duração do original na montagem."""
     b = _load(out / "breakdown.json")
     U = units(out, b)
     ate = _hook_end(out, U) if ate is None else ate
@@ -1045,14 +1045,22 @@ def hook(out: Path, ate: float | None = None) -> Path:
                        "quadro": str(out / u["first"]),
                        "prompt": t["prompt_blueprint_en"],
                        "movimento": shots[t["n"]].get("movimento_en")})
-    data = {"video": str(_source(out)), "ate": round(float(H[-1]["end"]), 3), "cortes": cortes,
-            "prompt_quadro": FRAME_SWAP_PROMPT,
-            "como": ["Look: no Flow, Looks em massa com `prompt_quadro` (não o prompt padrão), blueprint = a foto do "
-                     "avatar, fotos = o `quadro` de cada corte",
-                     "Take: um vídeo por corte, 1º quadro = o Look daquele corte, `prompt`, duração `gerar_s`",
-                     "Montar: build.py hook <out> --montar take1.mp4 take2.mp4 … (na ordem dos cortes)"]}
+    src, fim = _source(out), round(float(H[-1]["end"]), 3)
     dest = out / "hook" / "hook.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
+    orig = dest.parent / "original.mp4"  # com áudio: a voz sai daqui; o app tira a faixa antes de mandar ao Flow
+    _run(["ffmpeg", "-v", "error", "-y", "-t", f"{fim:.3f}", "-i", str(src), "-c:v", "libx264", "-crf", "18",
+          "-pix_fmt", "yuv420p", "-c:a", "aac", str(orig)])
+    data = {"video": str(src), "ate": fim, "video_origem": str(orig),
+            "um_pedido": 3 <= fim <= 15,  # o Flow aceita vídeo de 3–15 s como ingrediente
+            "cortes": cortes, "prompt_quadro": FRAME_SWAP_PROMPT,
+            "como": ["Padrão (pessoa em cena, 3–15 s): 1º quadro = flow_gerar_imagens com o blueprint da coleção + o "
+                     "`quadro` do corte 1 (prompt Avatar na cena, 0 cr)",
+                     "Um pedido: flow_gerar_video com `video_origem`, primeiro_quadro = a imagem acima, quantidade 2 "
+                     "(3 cr/s por tomada, sai mudo); depois flow_conferir_tomada e flow_voz_da_origem",
+                     "Reserva (vídeo recusado, ninguém em cena, mais de 15 s): um Look por corte com `prompt_quadro`, "
+                     "um take por corte (1º quadro = o Look, `prompt`, duração `gerar_s`) e "
+                     "build.py hook <out> --montar take1.mp4 take2.mp4 … (na ordem dos cortes)"]}
     dest.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     if (out / "relatorio.html").exists():  # o relatório já feito ganha o passo 2 com este hook
         try:

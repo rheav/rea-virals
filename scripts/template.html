@@ -225,7 +225,9 @@ const hookN = new Set(HK.map(c => c.n));
 const bodyT = T.takes.filter(t => t.fala && !hookN.has(t.n));  // a fala de um corte do hook já tem take próprio
 const anchors = A.scenes.filter(sc => !hookN.has(+sc.shot));
 const HOOK_S = 4, CR_S = 3;  // menor take com 1º quadro na Mesa = 4 s; Omni 1.2 a 720p = 3 cr/s até 10 s
-const hookCost = HK.length * HOOK_S * CR_S, bodyCost = bodyT.reduce((a, t) => a + t.gerar_s * CR_S, 0);
+const UM = !!A.hook?.um_pedido;  // padrão: o vídeo do hook inteiro como ingrediente, num pedido só (pessoa em cena, 3–15 s)
+const HOOK_TK = 2;  // tomadas do pedido único
+const hookCost = UM ? Math.round(A.hook.ate) * CR_S * HOOK_TK : HK.length * HOOK_S * CR_S, bodyCost = bodyT.reduce((a, t) => a + t.gerar_s * CR_S, 0);
 const appBox = steps => `<div class="app">${I(IC.pointer)}<div><div class="k">No app (Flow)</div><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol></div></div>`;
 const lookImg = n => F[n]?.look || img(n);
 
@@ -236,31 +238,41 @@ G.push({id:"resumo",nav:"O vídeo",html:`
   <div class="tl">${A.parts.map(p=>`<a href="#${p.id}" title="${p.name}" style="flex:${p.t[1]-p.t[0]};background:${color(p.g)}">${p.t[1]-p.t[0]>6?p.name:""}</a>`).join("")}</div>
   <div class="tlscale"><span>0 s</span><span>${["hook","body","fecho"].filter(g=>span(g)).map(g=>`${groupName[g]} ${spanTxt(g)}`).join(" · ")}</span><span>${f1(A.parts.at(-1).t[1])}</span></div>
   ${T.takes.length ? `<div class="out">
-    ${HK.length ? `<div><b>Hook ${f1(A.hook.ate)}</b><span>${HK.length} cortes refeitos quadro a quadro · ${hookCost} cr</span></div>` : ""}
+    ${HK.length ? `<div><b>Hook ${f1(A.hook.ate)}</b><span>${UM ? `${HK.length} cortes num pedido só · ${HOOK_TK} tomadas · ${hookCost} cr + voz` : `${HK.length} cortes refeitos quadro a quadro · ${hookCost} cr`}</span></div>` : ""}
     <div><b>Corpo ${bodyT.length} cenas</b><span>um Roteiro em Âncora · ≈ ${bodyCost} cr</span></div>
     <div><b>≈ ${hookCost + bodyCost} cr</b><span>Omni 1.2 Flash · 720p · o app mostra a cotação certa</span></div>
   </div>` : ""}`});
 
 if (T.takes.length) {
   const looks = [
-    ...HK.map(c => ({src: c.quadro, b: `Hook · corte ${c.n}`, s: `quadro em ${f1(c.t0)}`})),
+    ...(UM ? HK.slice(0, 1) : HK).map(c => ({src: c.quadro, b: UM ? "Hook · 1º quadro" : `Hook · corte ${c.n}`, s: `quadro em ${f1(c.t0)}`})),
     ...anchors.map(sc => ({src: lookImg(sc.shot), b: esc(sc.name), s: `corte ${sc.shot} · ${esc(sc.parts)}`})),
   ];
   G.push({id:"looks",nav:"1 · Looks",html:`<h2><span class="n">1</span>Looks: o seu avatar em cada quadro</h2>
-    <p class="sub">${looks.length} fotos${HK.length ? `: os ${HK.length} quadros do hook e ${anchors.length === 1 ? "o cenário" : "os cenários"} do corpo` : ", uma por cenário"}. O Look é o mesmo quadro com o seu avatar no lugar da pessoa.</p>
+    <p class="sub">${looks.length} fotos${HK.length ? `: ${UM ? "o 1º quadro do hook" : `os ${HK.length} quadros do hook`} e ${anchors.length === 1 ? "o cenário" : "os cenários"} do corpo` : ", uma por cenário"}. O Look é o mesmo quadro com o seu avatar no lugar da pessoa.</p>
     <div class="frames">${looks.map(l => `<figure><a href="${l.src}" target="_blank"><img src="${l.src}" loading="lazy"></a><figcaption><b>${l.b}</b>${l.s}</figcaption></figure>`).join("")}</div>
     <div class="lbl">Prompt do quadro (o mesmo para as ${looks.length})</div>${P(A.prompt_quadro, true)}
     ${appBox(["Imagem › <b>Looks em massa</b>", `Blueprint = a foto do avatar · Fotos = estas ${looks.length} (estão em <code>cortes/</code>, ao lado deste relatório)`, "No lápis do prompt, cole o de cima · ×2 por foto (0 crédito)", "Depois, <b>Restaurar o padrão</b> no lápis: o prompt colado fica salvo para os próximos Looks"])}
     <div class="checkl">${I(IC.eye)}<div><b>Antes de aprovar, compare com o quadro:</b><ul><li>mesma pose, mãos e objetos</li><li>o rosto é o do avatar, não o da pessoa do vídeo</li><li>a luz do rosto igual à do quadro (mais claro = o rosto "acende" no corte)</li></ul></div></div>`});
 
-  G.push(HK.length ? {id:"hook",nav:"2 · Hook",html:`<h2><span class="n">2</span>Hook quadro a quadro (0 a ${f1(A.hook.ate)})</h2>
-    <p class="sub">Um vídeo por corte, começando no Look daquele corte. Depois um comando corta cada um no tamanho do original e junta.</p>
+  const porCorte = () => `<p class="sub">Um vídeo por corte, começando no Look daquele corte (um Look por corte, com o prompt do quadro do passo 1). Depois um comando corta cada um no tamanho do original e junta.</p>
     ${HK.map(c => `<div class="cutrow"><img src="${c.quadro}" loading="lazy"><div>
       <div class="head"><h4>Corte ${c.n}</h4><span class="note">${f1(c.t0)} a ${f1(c.t1)} · fica com ${f1(c.dur)} · gerar ${HOOK_S} s</span></div>
       ${c.fala ? `<div class="fala">${esc(c.fala)}</div>` : `<div class="note">sem fala</div>`}
       ${P(c.prompt, true)}</div></div>`).join("")}
     ${appBox(["Vídeo › <b>1º e último quadro</b>, só o 1º", "1º quadro = o Look aprovado do corte · cole o prompt do corte", `${HOOK_S} s · 720p · Omni 1.2 Flash = ${HOOK_S * CR_S} cr cada`])}
-    <div class="app">${I(IC.terminal)}<div><div class="k">Juntar o hook (o único passo fora do app)</div>Baixe os ${HK.length} vídeos na ordem e rode no Terminal, na pasta do rea-virals:${P(`python3 scripts/build.py hook "${A.out}" --montar ${HK.map((c, i) => `take${i + 1}.mp4`).join(" ")}`)}<span class="note">Sai <code>hook/hook.mp4</code> e o lado a lado com o original.</span></div></div>`}
+    <div class="app">${I(IC.terminal)}<div><div class="k">Juntar o hook (o único passo fora do app)</div>Baixe os ${HK.length} vídeos na ordem e rode no Terminal, na pasta do rea-virals:${P(`python3 scripts/build.py hook "${A.out}" --montar ${HK.map((c, i) => `take${i + 1}.mp4`).join(" ")}`)}<span class="note">Sai <code>hook/hook.mp4</code> e o lado a lado com o original.</span></div></div>`;
+  G.push(HK.length ? {id:"hook",nav:"2 · Hook",html: UM ? `<h2><span class="n">2</span>Hook em um pedido (0 a ${f1(A.hook.ate)})</h2>
+    <p class="sub">O vídeo do hook vai ao Flow como ingrediente: um pedido só refaz os ${HK.length} cortes com o seu avatar, no mesmo movimento. A tomada sai muda; a voz entra depois.</p>
+    <div class="app">${I(IC.terminal)}<div><div class="k">Pelo Claude (MCP ugc-gen), tudo na conta rheav7</div><ol>
+      <li>1º quadro: <code>flow_gerar_imagens</code> com o blueprint da coleção + o 1º quadro do hook, prompt 🪄 Avatar na cena (0 cr)</li>
+      <li>Um pedido: <code>flow_gerar_video</code> com <code>video_origem</code> = o vídeo abaixo, <code>primeiro_quadro</code> = a imagem do item 1, <code>quantidade: ${HOOK_TK}</code>. Sem <code>prompt</code> e sem <code>duracao</code>. ≈ ${hookCost} cr (${CR_S} cr/s por tomada)</li>
+      <li>Conferir cada tomada: <code>flow_conferir_tomada</code> (movimento e pele)</li>
+      <li>Voz: <code>flow_voz_da_origem</code> (≈ 11 cr/s na voz da coleção; <code>manter_voz_original</code> = 0 cr)</li>
+    </ol>${P(A.hook.video_origem)}</div></div>
+    <div class="checkl">${I(IC.eye)}<div><b>A tomada passa quando:</b><ul><li>movimento da cabeça: lado a lado ≥ 0,85 e cima-baixo ≥ 0,70</li><li>pele a até 8 pontos de L* da imagem do item 1</li><li>os ${HK.length} cortes estão lá e o texto queimado saiu</li></ul></div></div>
+    <details class="more"><summary>Reserva: corte a corte (vídeo recusado, ninguém em cena ou hook com mais de 15 s)</summary>${porCorte()}</details>`
+  : `<h2><span class="n">2</span>Hook quadro a quadro (0 a ${f1(A.hook.ate)})</h2>${porCorte()}`}
   : {id:"hook",nav:"2 · Hook",html:`<h2><span class="n">2</span>Hook</h2>
     <p class="sub">Este relatório não refaz o hook quadro a quadro: as falas dele estão no Roteiro do passo 3. Para refazê-lo quadro a quadro, peça ao Claude "modele só o hook deste vídeo".</p>`});
 
@@ -278,7 +290,7 @@ if (T.takes.length) {
 
   const studioRows = A.edit.filter(r => /legenda|t[ií]tulo|r[óo]tulo|texto|m[úu]sica|sfx|sticker|seta|overlay/i.test(r[0]));
   G.push({id:"juntar",nav:"4 · Juntar e Studio",html:`<h2><span class="n">4</span>Juntar e mandar ao Studio</h2>
-    ${appBox(["No Palco do Roteiro: <b>Juntar</b> (o corte de silêncio padrão)", HK.length ? "Studio: <code>hook.mp4</code> em <b>Hook pré-corpo</b>, o corpo juntado em <b>Corpo</b>" : "Studio: o vídeo juntado em <b>Corpo</b>"])}
+    ${appBox(["No Palco do Roteiro: <b>Juntar</b> (o corte de silêncio padrão)", HK.length ? "Studio: " + (UM ? "a tomada do hook com voz" : "<code>hook.mp4</code>") + " em <b>Hook pré-corpo</b>, o corpo juntado em <b>Corpo</b>" : "Studio: o vídeo juntado em <b>Corpo</b>"])}
     ${studioRows.length ? `<div class="lbl">O Flow não faz: o Studio põe depois</div><ul class="studio">${studioRows.map(r => `<li>${I(IC.type)}<span><b>${r[0]}:</b> ${r[1]}</span></li>`).join("")}</ul>` : ""}`});
 }
 
@@ -343,7 +355,7 @@ S.push({id:"enredo",nav:"Enredo e molde",desc:"as partes do vídeo e o molde de 
   ${A.molde?`<div class="molde">${A.molde}</div>`:""}`});
 
 S.push({id:"decupagem",nav:"Decupagem corte a corte",desc:`os ${A.shots.length} cortes: gestos com o segundo, quem fala, objetos e o prompt de cada um`,html:[
-  ["hook",`Hook, corte a corte (${spanTxt("hook")})`,"Gere cada corte com 4 s e use só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
+  ["hook",`Hook, corte a corte (${spanTxt("hook")})`,"Padrão: o vídeo do hook inteiro num pedido só (passo 2 de Gerar). Reserva: cada corte com 4 s, usando só o trecho do corte. Vai para o Studio como <b>Hook pré-corpo</b>."],
   ["body",`Corpo, corte a corte (${spanTxt("body")})`,`Cada corte é um take do Omni 1.2: ${T.palavras_por_s||3} palavras/s + ${f1(T.sem_fala_s||1.7)} sem fala, até ${T.take_s?.[1]||10} s (${Math.floor(((T.take_s?.[1]||10)-(T.sem_fala_s||1.7))*(T.palavras_por_s||3))} palavras).`],
   ["fecho",`Fecho, corte a corte (${spanTxt("fecho")})`,"O que fecha o vídeo e puxa o próximo."]]
   .filter(([g]) => span(g))
