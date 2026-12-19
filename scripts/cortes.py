@@ -6,7 +6,7 @@ O rea-video só vê um jump cut quando muda >= 17% do quadro. Num talking head (
      o quadro do corte muda >= JUMP_MIN e é um pico isolado (os quadros a ±JUMP_SIDE_S mudam menos de JUMP_PEAK dele);
   2. divide as unidades que não cabem num take do Flow (--max-take, 10 s: mais longas, ou com mais fala do que o Omni
      diz nesse tempo) no melhor ponto da fala (fim de frase > pontuação > vírgula > maior pausa), pelas palavras do
-     Whisper com DTW;
+     transcript.json (AssemblyAI, tempo de cada palavra);
   3. tira de cada unidade a folha de 4 quadros, o 1º quadro e o melhor quadro para o Look (nítido, rosto de frente,
      menos texto por cima).
 Grava <out>/cortes.json e <out>/cortes/. O build.py passa a usar estas unidades no lugar dos cortes do rea-video.
@@ -147,7 +147,7 @@ def _cut_at(a: dict, nxt: dict) -> float:
 
 def split_point(words: list[dict], lo: float, hi: float) -> tuple[float, str] | None:
     """Melhor lugar para dividir a fala entre lo e hi: antes da palavra que vem depois de um fim de frase, de ;/: ou
-    de vírgula; sem pontuação (o Whisper às vezes não põe), na maior pausa, medida entre os tempos DTW de duas palavras
+    de vírgula; sem pontuação (a transcrição às vezes não põe), na maior pausa, medida entre os tempos DTW de duas palavras
     (medido em 2026-12-03: pausas de frase 0,50–0,68 s, palavras seguidas 0,08–0,36 s)."""
     best = None
     for a, nxt in zip(words, words[1:]):

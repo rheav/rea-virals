@@ -22,12 +22,13 @@ descrito como causa → efeito.
 ## 0. Pré-requisitos
 
 ```bash
-rea-video --help >/dev/null && ffmpeg -version >/dev/null && which whisper-cli && echo ok
+rea-video --help >/dev/null && ffmpeg -version >/dev/null && echo ok
 ```
 - `rea-video`: a skill irmã. Sem ela, instale com `bash ~/Code/tools/rea-video/scripts/install_skill.sh`
   (repo `github.com/JuneYaooo/rea-video`).
-- Modelo do Whisper: `$WHISPER_MODEL`, ou ache um com
-  `find ~ -maxdepth 6 -name 'ggml-large*.bin' 2>/dev/null | head -1`.
+- Chave da AssemblyAI (a fala): `ASSEMBLYAI_API_KEY` no ambiente, ou a que o UGC Factory guardou neste Mac
+  (Ajustes › Transcrição → Keychain, serviço `ugc-factory.assemblyai`). O `transcrever.py` acha sozinho; sem
+  nenhuma, ele para e diz onde colar. Custa US$ 0,21 por hora de áudio.
 - Pasta da skill (`SKILL_DIR`) = o "Base directory" que aparece ao carregar a skill. Os scripts estão em
   `$SKILL_DIR/scripts/`.
 
@@ -53,13 +54,14 @@ Não leia o `breakdown.json` inteiro (é enorme). Os números saem no passo 4 (`
 ## 3. Transcrever, com o tempo de cada palavra
 
 ```bash
-SRC="$OUT/stems/vocals.wav"; [ -f "$SRC" ] || SRC="<video>"
-ffmpeg -v error -y -i "$SRC" -ar 16000 -ac 1 "$OUT/audio16k.wav"
-whisper-cli -m "$WHISPER_MODEL" -f "$OUT/audio16k.wav" -l auto -dtw large.v3 -nfa -ojf -osrt -of "$OUT/transcript" >/dev/null 2>&1
+ffmpeg -v error -y -i "<video>" -vn -ar 16000 -ac 1 "$OUT/audio16k.wav"
+python3 "$SKILL_DIR/scripts/transcrever.py" "$OUT/audio16k.wav" "$OUT/transcript"   # → transcript.json + .srt
 ```
-- `-dtw` dá o tempo de cada palavra (`transcript.json`), e só funciona com `-nfa` (flash attention desligado). O
-  nome vai com pontos e tem de casar com o modelo: `ggml-large-v3.bin` → `large.v3`; `ggml-medium.bin` → `medium`.
-- Quando `stems/vocals.wav` existir, usar a voz separada limpa o Whisper sob música alta.
+- AssemblyAI (`assemblyai-stt-3-7`, o modelo do UGC Factory e do Copy Hub), idioma detectado. A transcrição é
+  apagada na AssemblyAI logo depois de lida.
+- `transcript.json` sai no formato do `whisper-cli -ojf` (um token por palavra, `t_dtw` = onde ela começa): é o que
+  o `build.py` e o `cortes.py` leem.
+- O áudio original basta: a AssemblyAI mantém as palavras sob música de fundo (o Whisper precisava de `stems/vocals.wav`).
 
 ## 4. Achar os jump cuts e medir (~1 min)
 
@@ -159,7 +161,7 @@ para conferir e para o Studio (textos, legendas, sons).
    rosto "acender" no corte). Peça 2–4 por quadro (0 crédito) e aprove um.
 4. Corpo: `flow_roteiro_gerar` em Âncora (`ancora` = o Look do corpo, `continuidade: anchor`, `ritmo: fast`,
    `duracao: 10`), `roteiro` = `roteiro_flow`, `direcao: {moves: movimentos}`. Primeiro `limite: 2` e confira a
-   imagem e a fala (Whisper), depois o roteiro inteiro. Se o hook foi feito à parte e tem fala, tire as falas dele do
+   imagem e a fala, depois o roteiro inteiro. Se o hook foi feito à parte e tem fala, tire as falas dele do
    começo do roteiro e dos movimentos.
 5. Recusa "bloqueado pela política": refaça uma vez (`flow_job_agir` `redo`). Recusou de novo é o texto da fala (sem a
    linha de movimento recusou igual): troque o mínimo de palavras e diga ao dono quais (ex.: "right now" saiu).
@@ -184,7 +186,7 @@ Medido em 2026-12-10 (rheav7, hook de 8,2 s com 4 cortes e texto queimado, avata
 - Sem 1º quadro a pele escorrega para a do criador (L* da bochecha caiu de ≈55 para 37–40). Com o 1º quadro do
   avatar já na cena como imagem 2, a pele ficou em L* 55–57 nos 4 cortes.
 
-1. Passos 1 a 4 como acima (rea-video, Whisper, `cortes.py`). Olhe `medidas` e o storyboard e decida onde o hook
+1. Passos 1 a 4 como acima (rea-video, `transcrever.py`, `cortes.py`). Olhe `medidas` e o storyboard e decida onde o hook
    acaba: o fim de um corte, em geral até a 1ª frase ou o 1º bloco visual (3–8 s).
 2. `python3 "$SKILL_DIR/scripts/build.py" brief "$OUT" --ate <s>`: o brief só com os cortes do hook. Um agente só
    (`A`), com `--every 0.1` em todos os cortes e quadro a quadro (1/30 s) em cada salto.
@@ -248,8 +250,8 @@ quê. Depois dos passos 1–3 acima:
    só) e desmonta a cena. Escolha um Look por corte.
 5. Um take por corte: `flow_gerar_video` com `primeiro_quadro` = o Look do corte, `prompt` = o do corte, `duracao` =
    `gerar_s` (pago: Omni 1.2 a 720p custa 3 cr/s).
-6. `python3 "$SKILL_DIR/scripts/build.py" hook "$OUT" --montar take1.mp4 take2.mp4 …` (na ordem; com fala precisa de
-   `WHISPER_MODEL`): apara cada take (sem fala: a duração do corte original; com fala: até o fim da fala) e junta em
+6. `python3 "$SKILL_DIR/scripts/build.py" hook "$OUT" --montar take1.mp4 take2.mp4 …` (na ordem; com fala, o fim da
+   fala sai da AssemblyAI): apara cada take (sem fala: a duração do corte original; com fala: até o fim da fala) e junta em
    `hook/hook.mp4`, com `hook/lado-a-lado.mp4` (original | reprodução) e `hook/quadros.jpg` (um quadro a cada 0,5 s
    dos dois). Mostre ao dono o lado a lado.
 
@@ -271,6 +273,7 @@ vídeo inteiro.
 |---|---|
 | `scripts/build.py` | `medidas` (números + trechos), `brief` (brief dos agentes), `relatorio` (HTML + `takes.json`), `hook` (`hook.json` + `original.mp4`; `--montar` na reserva) e `comparar` (lado a lado) |
 | `eventos.json` (saída) | Eventos de tela por frase da fala: o Studio do ugc-factory os importa como stickers ancorados |
+| `scripts/transcrever.py` | A fala pela AssemblyAI: `transcript.json` (tempo de cada palavra) e `transcript.srt` |
 | `scripts/cortes.py` | Jump cuts que o rea-video não vê, divisão em takes, quadros e quadro do Look (Python do rea-video) |
 | `scripts/template.html` | O relatório; os dados entram no lugar de `/*DATA*/null` |
 | `references/brief-modelo.md` | Brief dos agentes de decupagem |

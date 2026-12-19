@@ -4,7 +4,7 @@ Uma pasta de destrinche (<out>) tem:
   breakdown.json        saída do `rea-video decompose` (medições por corte, som e embalagem)
   shots/                quadros do rea-video (shot_NNN.jpg, shot_NNN_first.jpg)
   packaging/            legendas, overlays e recortes de stickers/PiP (quando detectados)
-  transcript.json       whisper-cli -ojf com -dtw (tempo de cada palavra)
+  transcript.json       scripts/transcrever.py (AssemblyAI; formato do whisper-cli -ojf, tempo de cada palavra)
   cortes.json, cortes/  unidades de `scripts/cortes.py` (jump cuts achados + divisões em takes) e seus quadros
   decup/base.json       análise geral (partes, câmera, elenco, cenários…), escrita pelo agente
   decup/[A-Z].json      decupagem corte a corte, um arquivo por trecho
@@ -136,8 +136,8 @@ TAKE_MIN_S, TAKE_MAX_S = 3, 10
 
 
 def whisper_words(out: Path) -> list[dict]:
-    """Palavras de <out>/transcript.json (whisper-cli -ojf): {word, t, start, end}. `t` é o tempo DTW (onde a palavra
-    começa; precisa de -dtw <preset> -nfa) e cai para o início do token sem DTW. Mesma regra do parseWhisperDtw do
+    """Palavras de <out>/transcript.json (formato do whisper-cli -ojf; o transcrever.py grava assim): {word, t, start,
+    end}. `t` é onde a palavra começa (`t_dtw`) e cai para o início do token sem ele. Mesma regra do parseWhisperDtw do
     ugc-factory: pontuação solta gruda na palavra anterior."""
     p = out / "transcript.json"
     if not p.is_file():
@@ -839,7 +839,7 @@ def brief(out: Path, n: int = 4, ate: float | None = None) -> Path:
     cortes_txt.append("Trechos: " + " · ".join(f"{chr(65 + i)} = cortes {t[0]}–{t[-1]}" for i, t in enumerate(tre)))
     words = whisper_words(out)
     falas_txt = [f"- corte {u['index']} ({ws[0]['t']:.2f} s): " + " ".join(w["word"] for w in ws)
-                 for u in U if (ws := unit_words(u, words))] or ["- (sem transcript.json: transcreva pelo Whisper)"]
+                 for u in U if (ws := unit_words(u, words))] or ["- (sem transcript.json: rode scripts/transcrever.py)"]
     if (out / "packaging" / "subtitles.srt").is_file():
         falas_txt.append(f"\nLegenda queimada lida pelo OCR (tempo bom, texto às vezes colado): `{out / 'packaging' / 'subtitles.srt'}`")
     fill = {
@@ -863,12 +863,12 @@ def brief(out: Path, n: int = 4, ate: float | None = None) -> Path:
 
 def takes(U: list[dict], words: list[dict], shots: list[dict]) -> dict:
     """Um take por unidade, pronto para gerar com o avatar do dono: fala (a da decupagem, corrigida pelo agente; sem
-    ela, a do Whisper), quanto tempo o Omni precisa para dizê-la, o quadro de referência do Look e os prompts."""
+    ela, a da transcrição), quanto tempo o Omni precisa para dizê-la, o quadro de referência do Look e os prompts."""
     by_n = {s["shot"]: s for s in shots}
     out = []
     for u in U:
         s = by_n.get(u["index"], {})
-        if s.get("falas") is not None:  # a decupagem conferiu a boca: lista vazia = ninguém fala (o Whisper às vezes inventa)
+        if s.get("falas") is not None:  # a decupagem conferiu a boca: lista vazia = ninguém fala (a transcrição às vezes inventa)
             fala = " ".join(str(f.get("fala") or "").strip() for f in s["falas"]).strip()
         else:
             fala = " ".join(w["word"] for w in unit_words(u, words))
@@ -1085,23 +1085,15 @@ def _has_audio(p: Path) -> bool:
     return bool(_run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(p)]).strip())
 
 
-def _whisper_model() -> str:
-    m = os.environ.get("WHISPER_MODEL")
-    if not m:
-        sys.exit("defina WHISPER_MODEL (o ggml-large*.bin do Whisper) para aparar os takes com fala")
-    return m
-
-
 def speech_end(p: Path) -> float:
-    """Onde a fala de um take gerado termina (fim da última palavra no Whisper)."""
+    """Onde a fala de um take gerado termina (fim da última palavra, pela AssemblyAI)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import transcrever  # noqa: E402  (só aqui: o resto do build.py não fala com a rede)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "a.wav"
         _run(["ffmpeg", "-v", "error", "-y", "-i", str(p), "-ar", "16000", "-ac", "1", str(wav)])
-        model = _whisper_model()
-        preset = "large.v3" if "large-v3" in model and "turbo" not in model else ("large.v3.turbo" if "turbo" in model else "medium")
-        _run(["whisper-cli", "-m", model, "-f", str(wav), "-l", "auto", "-dtw", preset, "-nfa", "-ojf", "-of", str(Path(tmp) / "transcript")])
-        ws = whisper_words(Path(tmp))
-    return max((w["end"] for w in ws), default=0.0)
+        words, _ = transcrever.transcrever(wav)
+    return max((w["end"] / 1000 for w in words), default=0.0)
 
 
 def montar(out: Path, files: list[Path]) -> Path:

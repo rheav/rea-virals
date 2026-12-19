@@ -300,6 +300,7 @@ def main():
         except SystemExit as e:
             assert "outra rodada" in str(e)
     test_ancora()
+    test_transcrever()
     print("ok")
 
 
@@ -314,6 +315,41 @@ def test_ancora():
     d = build.ancora(W, 9.0)  # depois da última palavra: a frase recua para ter 2 palavras
     assert d["frase"] == "the list" and d["dt"] == 4.0, d
     assert build.ancora([], 1.0) is None
+
+
+def test_transcrever():
+    spec_t = importlib.util.spec_from_file_location("transcrever", ROOT / "scripts" / "transcrever.py")
+    tr = importlib.util.module_from_spec(spec_t)
+    spec_t.loader.exec_module(tr)
+    W = [{"text": "So", "start": 50, "end": 110}, {"text": "Japan.", "start": 700, "end": 1200},
+         {"text": "Wait,", "start": 2100, "end": 2400}, {"text": "what?", "start": 2400, "end": 2700}]
+    # o transcript.json da AssemblyAI é lido palavra por palavra pelo build.py, com o tempo de cada uma
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "transcript.json").write_text(json.dumps(tr.whisper_json(W, "en")))
+        got = build.whisper_words(Path(d))
+    assert got == [{"word": "So", "t": 0.05, "start": 0.05, "end": 0.11}, {"word": "Japan.", "t": 0.7, "start": 0.7, "end": 1.2},
+                   {"word": "Wait,", "t": 2.1, "start": 2.1, "end": 2.4}, {"word": "what?", "t": 2.4, "start": 2.4, "end": 2.7}], got
+    assert tr.srt(W) == "1\n00:00:00,050 --> 00:00:01,200\nSo Japan.\n\n2\n00:00:02,100 --> 00:00:02,700\nWait, what?\n"
+    # pede o modelo do UGC Factory e apaga a transcrição depois de ler, sem rede (a chamada é falsa)
+    calls = []
+    def fake(key, method, path, body=None, ctype=None):
+        calls.append(f"{method} {path}")
+        if path == "/v2/upload":
+            return {"upload_url": "u"}
+        if method == "POST":
+            assert json.loads(body) == {"audio_url": "u", "speech_models": [tr.MODEL], "language_detection": True}
+            return {"id": "t1"}
+        return {} if method == "DELETE" else {"status": "completed", "words": W, "language_code": "en"}
+    tr._call, sleep = fake, tr.time.sleep
+    tr.time.sleep = lambda s: None
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.wav").write_bytes(b"0" * 100)
+            words, lang = tr.transcrever(Path(d) / "a.wav", key="k")
+    finally:
+        tr.time.sleep = sleep
+    assert words == W and lang == "en"
+    assert calls == ["POST /v2/upload", "POST /v2/transcript", "GET /v2/transcript/t1", "DELETE /v2/transcript/t1"], calls
 
 
 if __name__ == "__main__":

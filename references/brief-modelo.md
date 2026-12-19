@@ -49,10 +49,10 @@ tomada foi dividida para caber num vídeo do Flow (até 10 s), na pausa ou fim d
 ## Elenco (nomes do vídeo)
 {{ELENCO: nome, aparência, papel. Personagens sem nome: descreva pela aparência. Cenários fixos (ex.: confessionário).}}
 
-## Falas (Whisper, com o tempo de cada palavra; a legenda queimada confirma o texto)
+## Falas (AssemblyAI, com o tempo de cada palavra; a legenda queimada confirma o texto)
 {{FALAS: "tempo texto" em ordem}}
 Quem fala cada linha: confirme pela boca que se mexe. Se não der para saber, diga.
-O Whisper erra palavras (nomes, gírias, números). Em `falas`, escreva o texto CERTO de cada corte, conferindo com a
+A transcrição erra palavras (nomes, gírias, números). Em `falas`, escreva o texto CERTO de cada corte, conferindo com a
 legenda queimada: é dele que sai o roteiro para gerar.
 
 ## Saída

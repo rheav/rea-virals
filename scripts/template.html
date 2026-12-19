@@ -448,7 +448,7 @@ S.push({id:"edicao",nav:"Edição, som e Studio",desc:"ritmo, legenda com as cor
 const lines = A.shots.flatMap(s=>(s.falas||[]).map(f=>({...f, shot:s.shot})));
 S.push({id:"roteiro",nav:"Roteiro completo",desc:"a transcrição inteira, com os tempos",html:`
   <h2>Roteiro completo</h2>
-  <p class="sub">Falas tiradas da decupagem corte a corte (Whisper + legenda + boca na imagem).</p>
+  <p class="sub">Falas tiradas da decupagem corte a corte (transcrição + legenda + boca na imagem).</p>
   <table><tr><th>Tempo</th><th>Corte</th><th>Quem</th><th>Fala</th></tr>
   ${lines.map(l=>{const p=partOf(l.shot);return `<tr><td class="t">${f1(l.t)}</td><td><a href="#c${l.shot}"><span class="tag ${p.g}">${l.shot}</span></a></td><td>${esc(who(l.quem))}</td><td>${esc(l.fala)}</td></tr>`}).join("")}</table>`});
 

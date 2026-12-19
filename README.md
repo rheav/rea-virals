@@ -27,7 +27,8 @@ quadros (o hook a cada 0,1 s) e escrevem a decupagem.
 git clone https://github.com/rheav/rea-virals ~/Code/tools/rea-virals
 bash ~/Code/tools/rea-virals/install.sh
 ```
-Requer `rea-video`, `ffmpeg`, `whisper-cli` (whisper.cpp) com um modelo `ggml-*.bin`, e Python ≥ 3.10.
+Requer `rea-video`, `ffmpeg`, Python ≥ 3.10 e uma chave da AssemblyAI (`ASSEMBLYAI_API_KEY`, ou a do UGC Factory no
+Keychain, serviço `ugc-factory.assemblyai`).
 
 ## Usar
 
