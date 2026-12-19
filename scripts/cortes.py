@@ -287,7 +287,7 @@ def _save_look(u: dict, cands: list, boxes, dest: Path) -> None:
 
 def run(out: Path, video: Path | None, max_take: float) -> dict:
     b = build._load(out / "breakdown.json")
-    video = video or Path((b.get("source") or {}).get("path") or "")
+    video = video or build.video_path(b, out) or Path("")
     if not video.is_file():
         sys.exit(f"vídeo não encontrado ({video}); passe --video <arquivo>")
     band, boxes, every = text_boxes(b)

@@ -128,6 +128,100 @@ def _load(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def video_path(b: dict, out: Path) -> Path | None:
+    """O vídeo original. O rea-video novo grava só o nome em source.path e guarda o caminho local em
+    $REA_VIDEO_HOME/sources.json (chave sha256_head, ou nome:duração); sem ele, procura ao lado do pacote."""
+    src = b.get("source") or {}
+    p = str(src.get("path") or "")
+    if not p:
+        return None
+    if Path(p).is_absolute():
+        return Path(p)
+    key = str(src.get("sha256_head") or f"{src.get('filename')}:{src.get('duration')}")
+    f = Path(os.getenv("REA_VIDEO_HOME", str(Path.home() / ".rea-video"))).expanduser() / "sources.json"
+    try:
+        known = json.loads(f.read_text(encoding="utf-8")).get(key) if f.is_file() else None
+    except (OSError, ValueError):
+        known = None
+    root = Path(out).resolve()
+    for c in ([Path(known)] if known else []) + [root / p, root.parent / p]:
+        if c.is_file():
+            return c
+    return Path(p)
+
+
+def _wmode(pairs):
+    acc = Counter()
+    for v, w in pairs:
+        if v is not None:
+            acc[v] += w or 0.001
+    return acc.most_common(1)[0][0] if acc else None
+
+
+def _wmedian(pairs):
+    pairs = sorted((float(v), float(w or 0.001)) for v, w in pairs)
+    half, run = sum(w for _, w in pairs) / 2, 0.0
+    for v, w in pairs:
+        run += w
+        if run >= half:
+            return v
+    return None
+
+
+def aspects_top(b: dict) -> dict:
+    """Os aspectos do vídeo inteiro. O rea-video novo só resume luz, câmera, plano e cor de cortes filmados de verdade
+    (num vídeo de IA em modo "match" o resumo vem vazio), mas mede cada corte: aí o resumo sai dos cortes, ponderado
+    pela duração, no mesmo formato."""
+    top = b.get("aspects") or {}
+    if top.get("lighting") or top.get("grade") or top.get("framing"):
+        return top
+    shots = b.get("shots") or []
+
+    def per(key):
+        return [(((r.get("aspects") or {}).get(key) or {}), float(r.get("duration") or 0)) for r in shots
+                if ((r.get("aspects") or {}).get(key) or {}).get("measured")]
+
+    def summary(rs, part):
+        keys = {k for a, _ in rs for k in (a.get(part) or {})}
+        d = {}
+        for k in keys:
+            vals = [((a.get(part) or {}).get(k), w) for a, w in rs if (a.get(part) or {}).get(k) is not None]
+            if vals and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v, _ in vals):
+                d[k] = round(_wmedian(vals), 3)
+            elif vals and all(isinstance(v, (str, bool)) for v, _ in vals):
+                d[k] = _wmode(vals)
+        return d
+
+    def shares(rs, k):
+        tot = sum(w for _, w in rs) or 1
+        acc = Counter()
+        for a, w in rs:
+            v = (a.get("measured") or {}).get(k)
+            if v:
+                acc[v] += w
+        return {v: round(w / tot, 3) for v, w in acc.most_common()}
+
+    out = dict(top)
+    lt = per("lighting")
+    if lt:
+        m, r = summary(lt, "measured"), summary(lt, "result")
+        out["lighting"] = {"result": {"setup": r.get("setup")}, "measured": m, "words": r,
+                           "setup": {"key": r.get("setup"), "name": r.get("setup_name")}}
+    gr = per("grade")
+    if gr:
+        r = summary(gr, "result")
+        look = str(r.get("look") or "")
+        out["grade"] = {"result": {"look": look.split(" (")[0] if look.split(" (")[0] in GRADE_LOOK_PT else look},
+                        "measured": summary(gr, "measured"), "words": r}
+    fr = per("framing")
+    if fr:
+        out["framing"] = {"result": summary(fr, "result"), "shot_sizes": shares(fr, "shot_size")}
+    cam = per("camera")
+    if cam:
+        out["camera"] = {"result": summary(cam, "result"), "support_shares": shares(cam, "support")}
+    return out
+
+
 # A conta do Roteiro do ugc-factory para o Omni 1.2 Flash (scriptCut em web/src/lib/flow/models.ts): ritmo rápido de
 # 3 palavras/s, 1,7 s do take sem fala, duração livre de 3 a 10 s em Âncora (OMNI_FL_MAX_SECONDS).
 WORDS_PER_S = 3.0
@@ -314,7 +408,7 @@ def extract_measured(b: dict, out: Path | None = None, U: list[dict] | None = No
     shots = b.get("shots") or []
     vc = b.get("video_context") or {}
     prov = b.get("provenance") or {}
-    asp_top = b.get("aspects") or {}
+    asp_top = aspects_top(b)
     audio = b.get("audio") or {}
     per_clip = b.get("per_clip_audio") or {}
     sources = b.get("sound_sources") or {}
@@ -633,7 +727,7 @@ def medidas(out: Path, n: int = 4, as_json: bool = False) -> str:
     for g in REGIMES:
         sel = [u for u in U if regime(S[u["shot"] - 1]) == g]
         L.append(f"regime {g:<8} {len(sel):>2} cortes  {sum(u['duration'] for u in sel):5.1f} s  cortes {[u['index'] for u in sel]}")
-    sizes = (b.get("aspects", {}).get("framing", {}) or {}).get("shot_sizes") or {}
+    sizes = (aspects_top(b).get("framing", {}) or {}).get("shot_sizes") or {}
     if sizes:
         L.append("tamanho do plano: " + " · ".join(f"{k} {v:.0%}" for k, v in sorted(sizes.items(), key=lambda kv: -kv[1])))
     if m["light_grade"]["support_shares"]:
@@ -824,7 +918,7 @@ def brief(out: Path, n: int = 4, ate: float | None = None) -> Path:
     S = b["shots"]
     src = b.get("source") or {}
     c = _load(out / "cortes.json") if (out / "cortes.json").is_file() else {}
-    video = c.get("video") or src.get("path") or "<video>"
+    video = c.get("video") or video_path(b, out) or "<video>"
     overlay_set = set(extract_measured(b, U=U)["packaging"]["shots_with_overlay"])
     cortes_txt = []
     for u in U:
@@ -1018,7 +1112,7 @@ def _decup(out: Path) -> dict[int, dict]:
 def _source(out: Path) -> Path:
     c = _load(out / "cortes.json") if (out / "cortes.json").is_file() else {}
     b = _load(out / "breakdown.json")
-    v = c.get("video") or (b.get("source") or {}).get("path")
+    v = c.get("video") or video_path(b, out)
     if not v or not Path(v).is_file():
         sys.exit(f"não achei o vídeo original ({v})")
     return Path(v)

@@ -301,6 +301,7 @@ def main():
             assert "outra rodada" in str(e)
     test_ancora()
     test_transcrever()
+    test_rea_video_novo()
     print("ok")
 
 
@@ -350,6 +351,40 @@ def test_transcrever():
         tr.time.sleep = sleep
     assert words == W and lang == "en"
     assert calls == ["POST /v2/upload", "POST /v2/transcript", "GET /v2/transcript/t1", "DELETE /v2/transcript/t1"], calls
+
+
+def test_rea_video_novo():
+    """rea-video de 2026-12: source.path só com o nome (o caminho fica em $REA_VIDEO_HOME/sources.json) e aspects {}
+    num vídeo de IA; a rea-virals acha o vídeo e refaz o resumo de luz, cor e plano pelos cortes."""
+    import os
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        vid = td / "elsewhere" / "v.mp4"
+        vid.parent.mkdir()
+        vid.write_bytes(b"x")
+        (td / "home").mkdir()
+        (td / "home" / "sources.json").write_text(json.dumps({"abc": str(vid)}))
+        old = os.environ.get("REA_VIDEO_HOME")
+        os.environ["REA_VIDEO_HOME"] = str(td / "home")
+        try:
+            assert build.video_path({"source": {"path": "v.mp4", "sha256_head": "abc"}}, td / "out") == vid
+            assert build.video_path({"source": {"path": "nada.mp4", "sha256_head": "zzz"}}, td / "out") == Path("nada.mp4")
+        finally:
+            os.environ.pop("REA_VIDEO_HOME", None) if old is None else os.environ.__setitem__("REA_VIDEO_HOME", old)
+    lt = lambda r, s: {"measured": {"ratio": r, "key_side": "left"}, "result": {"setup": s, "setup_name": s + " n", "low_light": True}}
+    b = {"aspects": {}, "shots": [
+        {"duration": 10, "aspects": {"lighting": lt(1.4, "ambient_low_light"), "framing": {"measured": {"shot_size": "close-up"}, "result": {}},
+                                     "grade": {"measured": {"sat": 0.3}, "result": {"look": "natural (close to the original colours)"}}}},
+        {"duration": 2, "aspects": {"lighting": lt(3.0, "window"), "framing": {"measured": {"shot_size": "wide"}, "result": {}}}},
+    ]}
+    a = build.aspects_top(b)
+    assert a["lighting"]["measured"]["ratio"] == 1.4 and a["lighting"]["setup"]["key"] == "ambient_low_light", a["lighting"]
+    assert a["lighting"]["words"]["low_light"] is True
+    assert a["grade"]["result"]["look"] == "natural", a["grade"]
+    assert a["framing"]["shot_sizes"] == {"close-up": 0.833, "wide": 0.167}, a["framing"]
+    assert build.aspects_top({"aspects": {"lighting": {"x": 1}}, "shots": []}) == {"lighting": {"x": 1}}
+    m = build.extract_measured(b)
+    assert m["light_grade"]["setup_key"] == "ambient_low_light" and m["light_grade"]["grade_look"].startswith("natural")
 
 
 if __name__ == "__main__":
