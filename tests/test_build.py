@@ -1,6 +1,7 @@
 """Teste do build: regimes, trechos, medidas enriquecidas, relatório montado e JS válido. Rodar: python3 tests/test_build.py"""
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -351,6 +352,73 @@ def test_transcrever():
         tr.time.sleep = sleep
     assert words == W and lang == "en"
     assert calls == ["POST /v2/upload", "POST /v2/transcript", "GET /v2/transcript/t1", "DELETE /v2/transcript/t1"], calls
+    test_reserva_whisper(W)
+
+
+def test_reserva_whisper(W):
+    """Sem chave ou com a AssemblyAI fora, o Whisper roda no mesmo áudio e devolve as palavras no mesmo formato."""
+    import urllib.error
+    spec_t = importlib.util.spec_from_file_location("transcrever", ROOT / "scripts" / "transcrever.py")
+    tr = importlib.util.module_from_spec(spec_t)  # novo: o teste anterior trocou o _call
+    spec_t.loader.exec_module(tr)
+    # 503 nas 3 tentativas = FalhaAssembly (antes: sys.exit, sem reserva)
+    tries = []
+    def urlopen_503(req, timeout=None):
+        tries.append(1)
+        raise urllib.error.HTTPError(req.full_url, 503, "x", {}, None)
+    orig = tr.urllib.request.urlopen, tr.time.sleep
+    tr.urllib.request.urlopen, tr.time.sleep = urlopen_503, (lambda s: None)
+    try:
+        tr._call("k", "GET", "/v2/x")
+        raise AssertionError("devia falhar")
+    except tr.FalhaAssembly as e:
+        assert "503" in str(e) and len(tries) == 3
+    finally:
+        tr.urllib.request.urlopen, tr.time.sleep = orig
+    # o whisper-cli com o comando da v0.7.2; tokens em pedaços e pontuação solta viram uma palavra, em ms
+    seen = {}
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        of = Path(cmd[cmd.index("-of") + 1])
+        tok = lambda t, a, z, d: {"text": t, "offsets": {"from": a, "to": z}, "t_dtw": d}
+        of.with_suffix(".json").write_text(json.dumps({"result": {"language": "en"}, "transcription": [{"tokens": [
+            tok("[_BEG_]", 0, 0, -1), tok(" So", 0, 120, 5), tok(" Jap", 600, 900, 70), tok("an", 900, 1200, 95),
+            tok(".", 1200, 1200, 120)]}]}))
+        return type("R", (), {"returncode": 0, "stderr": ""})()
+    orig_run, orig_model = tr.subprocess.run, tr.modelo_whisper
+    tr.subprocess.run, tr.modelo_whisper = fake_run, (lambda: "/m/ggml-large-v3.bin")
+    try:
+        words, lang = tr.whisper(Path("/a.wav"))
+    finally:
+        tr.subprocess.run, tr.modelo_whisper = orig_run, orig_model
+    assert seen["cmd"][:10] == ["whisper-cli", "-m", "/m/ggml-large-v3.bin", "-f", "/a.wav", "-l", "auto", "-dtw", "large.v3", "-nfa"], seen
+    assert words == [{"text": "So", "start": 50, "end": 120}, {"text": "Japan.", "start": 700, "end": 1200}] and lang == "en", words
+    # a decisão: com a AssemblyAI ok ela fica; sem chave, falha ou TRANSCREVER_MOTOR=whisper, o Whisper
+    orig = tr.transcrever, tr.whisper
+    tr.whisper = lambda a: ([{"text": "w", "start": 0, "end": 10}], "en")
+    try:
+        tr.transcrever = lambda a: (W, "en")
+        assert tr.palavras(Path("/a.wav"))[2] == "AssemblyAI"
+        def sem(a):
+            raise tr.FalhaAssembly(tr.SEM_CHAVE)
+        tr.transcrever = sem
+        assert tr.palavras(Path("/a.wav"))[2] == "Whisper (reserva)"
+        tr.transcrever = lambda a: (W, "en")
+        os.environ["TRANSCREVER_MOTOR"] = "whisper"
+        assert tr.palavras(Path("/a.wav")) == ([{"text": "w", "start": 0, "end": 10}], "en", "Whisper (reserva)")
+    finally:
+        os.environ.pop("TRANSCREVER_MOTOR", None)
+        tr.transcrever, tr.whisper = orig
+    # sem chave nenhuma, transcrever() não sai do processo: levanta para a reserva
+    orig_ch = tr.chave
+    tr.chave = lambda: None
+    try:
+        tr.transcrever(Path("/a.wav"))
+        raise AssertionError("devia falhar")
+    except tr.FalhaAssembly:
+        pass
+    finally:
+        tr.chave = orig_ch
 
 
 def test_rea_video_novo():

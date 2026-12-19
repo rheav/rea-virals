@@ -28,7 +28,8 @@ git clone https://github.com/rheav/rea-virals ~/Code/tools/rea-virals
 bash ~/Code/tools/rea-virals/install.sh
 ```
 Requer `rea-video`, `ffmpeg`, Python ≥ 3.10 e uma chave da AssemblyAI (`ASSEMBLYAI_API_KEY`, ou a do UGC Factory no
-Keychain, serviço `ugc-factory.assemblyai`).
+Keychain, serviço `ugc-factory.assemblyai`). Sem chave ou sem rede, a fala sai do `whisper-cli` local com o
+`ggml-large-v3.bin` (`WHISPER_MODEL`).
 
 ## Usar
 

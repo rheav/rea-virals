@@ -27,8 +27,10 @@ rea-video --help >/dev/null && ffmpeg -version >/dev/null && echo ok
 - `rea-video`: a skill irmã. Sem ela, instale com `bash ~/Code/tools/rea-video/scripts/install_skill.sh`
   (repo `github.com/JuneYaooo/rea-video`).
 - Chave da AssemblyAI (a fala): `ASSEMBLYAI_API_KEY` no ambiente, ou a que o UGC Factory guardou neste Mac
-  (Ajustes › Transcrição → Keychain, serviço `ugc-factory.assemblyai`). O `transcrever.py` acha sozinho; sem
-  nenhuma, ele para e diz onde colar. Custa US$ 0,21 por hora de áudio.
+  (Ajustes › Transcrição → Keychain, serviço `ugc-factory.assemblyai`). O `transcrever.py` acha sozinho. Custa
+  US$ 0,21 por hora de áudio.
+- Reserva sem rede ou sem chave: `whisper-cli` (whisper.cpp) com o `ggml-large-v3.bin` (`$WHISPER_MODEL`, senão
+  `~/.cache/whisper.cpp/` ou `~/Code/apps/video-editor/models/`).
 - Pasta da skill (`SKILL_DIR`) = o "Base directory" que aparece ao carregar a skill. Os scripts estão em
   `$SKILL_DIR/scripts/`.
 
@@ -59,6 +61,13 @@ python3 "$SKILL_DIR/scripts/transcrever.py" "$OUT/audio16k.wav" "$OUT/transcript
 ```
 - AssemblyAI (`assemblyai-stt-3-7`, o modelo do UGC Factory e do Copy Hub), idioma detectado. A transcrição é
   apagada na AssemblyAI logo depois de lida.
+- Reserva: sem chave, ou com a AssemblyAI fora (rede, 5xx/429 depois de 3 tentativas, prazo, chave recusada), o
+  script roda sozinho o comando da v0.7.2, `whisper-cli -m <ggml-large-v3.bin> -f audio16k.wav -l auto -dtw large.v3
+  -nfa -ojf`, no MESMO áudio original, e grava os mesmos arquivos. A última linha diz qual motor rodou
+  (`· AssemblyAI` ou `· Whisper (reserva)`, com o motivo antes): diga ao dono quando foi a reserva.
+  `TRANSCREVER_MOTOR=whisper` força a reserva.
+- Nunca o Whisper em `stems/vocals.wav`: medido em 2026-12-19, ele repete frases em loop na voz separada. A reserva
+  sai sem pontuação e em minúsculas, e numa música errou o idioma (`nn`) e inventou a letra: confira a fala.
 - `transcript.json` sai no formato do `whisper-cli -ojf` (um token por palavra, `t_dtw` = onde ela começa): é o que
   o `build.py` e o `cortes.py` leem.
 - O áudio original basta: a AssemblyAI mantém as palavras sob música de fundo (o Whisper precisava de `stems/vocals.wav`).
@@ -251,7 +260,7 @@ quê. Depois dos passos 1–3 acima:
 5. Um take por corte: `flow_gerar_video` com `primeiro_quadro` = o Look do corte, `prompt` = o do corte, `duracao` =
    `gerar_s` (pago: Omni 1.2 a 720p custa 3 cr/s).
 6. `python3 "$SKILL_DIR/scripts/build.py" hook "$OUT" --montar take1.mp4 take2.mp4 …` (na ordem; com fala, o fim da
-   fala sai da AssemblyAI): apara cada take (sem fala: a duração do corte original; com fala: até o fim da fala) e junta em
+   fala sai da AssemblyAI, ou do Whisper na reserva): apara cada take (sem fala: a duração do corte original; com fala: até o fim da fala) e junta em
    `hook/hook.mp4`, com `hook/lado-a-lado.mp4` (original | reprodução) e `hook/quadros.jpg` (um quadro a cada 0,5 s
    dos dois). Mostre ao dono o lado a lado.
 
@@ -273,7 +282,7 @@ vídeo inteiro.
 |---|---|
 | `scripts/build.py` | `medidas` (números + trechos), `brief` (brief dos agentes), `relatorio` (HTML + `takes.json`), `hook` (`hook.json` + `original.mp4`; `--montar` na reserva) e `comparar` (lado a lado) |
 | `eventos.json` (saída) | Eventos de tela por frase da fala: o Studio do ugc-factory os importa como stickers ancorados |
-| `scripts/transcrever.py` | A fala pela AssemblyAI: `transcript.json` (tempo de cada palavra) e `transcript.srt` |
+| `scripts/transcrever.py` | A fala pela AssemblyAI (reserva: Whisper large-v3 local): `transcript.json` (tempo de cada palavra) e `transcript.srt` |
 | `scripts/cortes.py` | Jump cuts que o rea-video não vê, divisão em takes, quadros e quadro do Look (Python do rea-video) |
 | `scripts/template.html` | O relatório; os dados entram no lugar de `/*DATA*/null` |
 | `references/brief-modelo.md` | Brief dos agentes de decupagem |

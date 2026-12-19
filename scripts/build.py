@@ -1180,13 +1180,13 @@ def _has_audio(p: Path) -> bool:
 
 
 def speech_end(p: Path) -> float:
-    """Onde a fala de um take gerado termina (fim da última palavra, pela AssemblyAI)."""
+    """Onde a fala de um take gerado termina (fim da última palavra, pela AssemblyAI ou, sem ela, pelo Whisper)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import transcrever  # noqa: E402  (só aqui: o resto do build.py não fala com a rede)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "a.wav"
         _run(["ffmpeg", "-v", "error", "-y", "-i", str(p), "-ar", "16000", "-ac", "1", str(wav)])
-        words, _ = transcrever.transcrever(wav)
+        words = transcrever.palavras(wav)[0]
     return max((w["end"] / 1000 for w in words), default=0.0)
 
 
